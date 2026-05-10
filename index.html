@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A focused initiative tracker and combat manager for TTRPGs — run encounters with HP, conditions, and round tracking.">
+<meta name="theme-color" content="#1a1917">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231a1917'/%3E%3Ctext y='72' x='50' font-size='64' text-anchor='middle' fill='%23f59e0b'%3E%E2%9A%94%3C/text%3E%3C/svg%3E">
+<title>TTRPG Combat Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #111; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; }
+  #root { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  @media (min-width: 768px) {
+    html, body { display: block; width: 100%; background: #0a0908; }
+    #root { display: block; width: 100%; height: 100%; }
+  }
+
+  /* Phone shell */
+  .phone-shell {
+    width: 393px;
+    height: 852px;
+    background: #0d0c0b;
+    border-radius: 52px;
+    box-shadow: 0 0 0 1.5px #2a2825, 0 0 0 3px #1a1917, 0 40px 80px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.05);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Status bar */
+  .status-bar {
+    height: 54px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 28px 10px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 100;
+  }
+  .status-bar::before {
+    content: '';
+    position: absolute;
+    top: 10px; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 34px;
+    background: #0d0c0b;
+    border-radius: 0 0 20px 20px;
+  }
+  .status-time { font-size: 15px; font-weight: 600; color: #e8e4de; letter-spacing: -0.3px; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons svg { fill: #e8e4de; }
+
+  /* App content */
+  .app { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+  /* Home indicator */
+  .home-indicator {
+    height: 34px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .home-indicator-bar { width: 134px; height: 5px; background: rgba(255,255,255,0.3); border-radius: 3px; }
+
+  /* TOP BAR */
+  .top-bar {
+    background: #0d0c0b;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+    z-index: 50;
+  }
+  .round-badge {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+    color: #a09888; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .round-badge span { color: #e8e4de; font-size: 16px; }
+  .top-bar-center { flex: 1; }
+  .mode-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px; font-weight: 600; color: #f59e0b;
+    cursor: pointer; user-select: none;
+    letter-spacing: 0.3px;
+  }
+  .next-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none; border-radius: 10px;
+    padding: 8px 14px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px; font-weight: 700; letter-spacing: 0.5px;
+    color: #0d0c0b; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    transition: opacity 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .next-btn:active { opacity: 0.8; transform: scale(0.97); }
+  .end-round-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: #a09888; cursor: pointer;
+    font-size: 16px; line-height: 1;
+    transition: opacity 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .end-round-btn:active { opacity: 0.6; }
+  .end-combat-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    color: #a09888;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    padding: 9px 12px; cursor: pointer;
+  }
+  .end-combat-btn:hover { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.3); color: #f87171; }
+  .end-combat-btn:active { opacity: 0.7; transform: scale(0.97); }
+
+  /* SCROLLABLE LIST */
+  .initiative-list {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 8px 0 80px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .initiative-list::-webkit-scrollbar { display: none; }
+
+  /* COMBATANT ROWS */
+  .combatant-wrapper {
+    position: relative; overflow: hidden;
+    margin: 0 12px 6px;
+    border-radius: 14px;
+  }
+  .swipe-actions-left {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    display: flex; align-items: stretch;
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .swipe-actions-right {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    display: flex; align-items: stretch;
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .swipe-action-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 64px; padding: 0 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
+    text-transform: uppercase; gap: 4px; cursor: pointer;
+    border: none;
+  }
+  .swipe-action-btn .action-icon { font-size: 18px; }
+  .sa-damage { background: #dc2626; color: #fff; border-radius: 0 14px 14px 0; }
+  .sa-heal { background: #16a34a; color: #fff; }
+  .sa-condition { background: #7c3aed; color: #fff; border-radius: 14px 0 0 14px; }
+  .sa-delay { background: #2563eb; color: #fff; border-radius: 0 14px 14px 0; }
+  .sa-move { background: #0891b2; color: #fff; }
+  .sa-remove { background: #4b5563; color: #fff; border-radius: 14px 0 0 14px; }
+
+  .combatant-card {
+    background: #1a1917;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s ease, background 0.15s;
+    user-select: none;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+  .combatant-card.active-card {
+    background: #1f1d1a;
+    border-color: rgba(245,158,11,0.35);
+    box-shadow: 0 0 0 1px rgba(245,158,11,0.15), inset 0 0 30px rgba(245,158,11,0.04);
+  }
+  .combatant-card.dead-card {
+    opacity: 0.45;
+  }
+  .combatant-card.dragging { opacity: 0.7; transform: scale(1.02); z-index: 100; }
+
+  /* Active indicator */
+  .active-indicator {
+    position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 60%; background: #f59e0b;
+    border-radius: 0 3px 3px 0;
+    box-shadow: 0 0 8px rgba(245,158,11,0.6);
+  }
+
+  /* Card row */
+  .card-main-row { display: flex; align-items: center; gap: 10px; }
+  .turn-indicator { font-size: 13px; color: #f59e0b; flex-shrink: 0; width: 14px; }
+  .combatant-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px; font-weight: 700; letter-spacing: 0.3px;
+    color: #e8e4de; flex: 1; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dead-card .combatant-name { text-decoration: line-through; color: #5a5550; }
+  .initiative-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px; font-weight: 800; color: #4a4540;
+    flex-shrink: 0; width: 28px; text-align: center;
+  }
+  .active-card .initiative-num { color: #8a7f6a; }
+
+  /* HP bar row */
+  .hp-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .hp-bar-track {
+    flex: 1; height: 5px; background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden;
+  }
+  .hp-bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .hp-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px; font-weight: 600; color: #6b6560;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .active-card .hp-text { color: #9a9080; }
+
+  /* Conditions */
+  .conditions-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .condition-tag {
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.35);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 10px; font-weight: 600; color: #a78bfa;
+    letter-spacing: 0.3px;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .condition-tag .cond-dur { opacity: 0.7; }
+
+  /* EXPANDED CARD */
+  .expanded-content {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .expanded-hp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .expanded-hp-label {
+    font-size: 12px; font-weight: 500; color: #6b6560; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .expanded-hp-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 24px; font-weight: 800; color: #e8e4de;
+    letter-spacing: -0.5px;
+  }
+  .expanded-hp-val span { color: #4a4540; font-size: 18px; }
+  .action-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .action-btn {
+    flex: 1; min-width: 0;
+    padding: 10px 6px;
+    border-radius: 10px; border: 1px solid transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
+    text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    text-align: center;
+  }
+  .action-btn:active { opacity: 0.7; transform: scale(0.97); }
+  .ab-damage { background: rgba(220,38,38,0.15); border-color: rgba(220,38,38,0.3); color: #f87171; }
+  .ab-heal { background: rgba(22,163,74,0.15); border-color: rgba(22,163,74,0.3); color: #4ade80; }
+  .ab-condition { background: rgba(124,58,237,0.15); border-color: rgba(124,58,237,0.3); color: #a78bfa; }
+  .ab-attack { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25); color: #fbbf24; }
+  .collapse-btn {
+    margin-top: 10px; width: 100%;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 8px;
+    color: #5a5550; font-size: 12px; cursor: pointer; text-align: center;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s;
+  }
+  .collapse-btn:hover { background: rgba(255,255,255,0.07); }
+
+  /* GROUPED CARD */
+  .group-hp-pips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .hp-pip {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  /* FAB */
+  .fab {
+    position: absolute; bottom: 20px; right: 20px;
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-radius: 16px;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #0d0c0b; font-weight: 300;
+    box-shadow: 0 4px 20px rgba(245,158,11,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 60;
+  }
+  .fab:active { transform: scale(0.92); box-shadow: 0 2px 10px rgba(245,158,11,0.3); }
+
+  /* BOTTOM SHEET */
+  .sheet-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    backdrop-filter: blur(2px);
+  }
+  .bottom-sheet {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: #1a1917;
+    border-radius: 20px 20px 0 0;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    z-index: 201;
+    padding: 0 0 34px;
+    transform: translateY(0);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .sheet-handle {
+    width: 36px; height: 4px; background: rgba(255,255,255,0.2);
+    border-radius: 2px; margin: 12px auto 16px;
+  }
+  .sheet-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px; font-weight: 800; letter-spacing: 0.5px;
+    color: #e8e4de; padding: 0 20px 16px;
+    text-transform: uppercase;
+  }
+  .sheet-subtitle { color: #6b6560; font-size: 13px; font-family: 'DM Sans', sans-serif; margin-top: 2px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .sheet-body { padding: 0 20px; }
+  .sheet-input {
+    width: 100%; background: #0d0c0b;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 12px 14px;
+    color: #e8e4de; font-size: 16px; font-family: 'DM Sans', sans-serif;
+    outline: none; transition: border-color 0.15s;
+  }
+  .sheet-input:focus { border-color: rgba(245,158,11,0.5); }
+  .sheet-hint { font-size: 12px; color: #4a4540; margin-top: 8px; line-height: 1.5; }
+  .sheet-hint span { color: #6b6560; }
+  .sheet-btn-row { display: flex; gap: 10px; padding: 16px 20px 0; }
+  .sheet-btn-cancel {
+    flex: 1; padding: 13px; border-radius: 12px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: #a09888; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .sheet-btn-confirm {
+    flex: 2; padding: 13px; border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none; color: #0d0c0b;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.3px; transition: opacity 0.15s;
+  }
+  .sheet-btn-cancel:active, .sheet-btn-confirm:active { opacity: 0.75; }
+  .sheet-btn-danger {
+    flex: 2; padding: 13px; border-radius: 12px;
+    background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.3);
+    color: #f87171;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Quick amounts */
+  .quick-amounts { display: flex; gap: 8px; margin-bottom: 14px; }
+  .quick-amt {
+    flex: 1; padding: 12px 0; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: #e8e4de; font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px; font-weight: 700; cursor: pointer;
+    text-align: center; transition: background 0.15s, border-color 0.15s;
+  }
+  .quick-amt:hover { background: rgba(255,255,255,0.09); }
+  .quick-amt.selected { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); color: #f59e0b; }
+  .number-input-row { display: flex; align-items: center; gap: 10px; }
+  .num-btn {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: #e8e4de; font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .num-btn:active { background: rgba(255,255,255,0.12); }
+  .num-input {
+    flex: 1; background: #0d0c0b;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 10px;
+    color: #e8e4de; font-size: 24px; font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; text-align: center; outline: none;
+  }
+  .num-input:focus { border-color: rgba(245,158,11,0.5); }
+  .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #4a4540; margin-bottom: 8px; }
+
+  /* Radio group */
+  .radio-group { display: flex; flex-direction: column; gap: 8px; padding: 0 20px; }
+  .radio-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .radio-item.selected { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); }
+  .radio-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .radio-dot.checked { border-color: #f59e0b; }
+  .radio-dot.checked::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+  .radio-label { font-size: 15px; font-weight: 500; color: #c8c0b4; }
+  .radio-item.selected .radio-label { color: #e8e4de; }
+
+  /* Condition picker */
+  .condition-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cond-chip {
+    padding: 10px 6px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    color: #8a8078; font-size: 12px; font-weight: 600; text-align: center;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .cond-chip.selected { background: rgba(124,58,237,0.2); border-color: rgba(124,58,237,0.4); color: #a78bfa; }
+  .dur-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .dur-label { font-size: 13px; color: #6b6560; }
+  .dur-input {
+    width: 60px; background: #0d0c0b;
+    border: 1.5px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 6px 10px; color: #e8e4de;
+    font-size: 15px; font-family: 'DM Sans', sans-serif;
+    text-align: center; outline: none;
+  }
+  .dur-label2 { font-size: 13px; color: #4a4540; }
+
+  /* EVENT LOG */
+  .event-log-panel {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: #111009;
+    border-radius: 20px 20px 0 0;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    z-index: 150;
+    display: flex; flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .log-handle { width: 36px; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; margin: 12px auto 0; cursor: pointer; }
+  .log-title-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
+  .log-title { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: #6b6560; text-transform: uppercase; letter-spacing: 0.5px; }
+  .log-close { color: #4a4540; font-size: 18px; cursor: pointer; padding: 4px; }
+  .log-entries { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+  .log-entries::-webkit-scrollbar { display: none; }
+  .log-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .log-entry:last-child { border-bottom: none; }
+  .log-round { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; color: #4a4540; width: 22px; flex-shrink: 0; padding-top: 2px; }
+  .log-text { font-size: 13px; color: #6b6560; line-height: 1.4; }
+  .log-text strong { color: #a09888; font-weight: 600; }
+  .log-round-divider { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; color: #2a2820; text-transform: uppercase; letter-spacing: 1px; padding: 12px 0 4px; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 24px; text-align: center; gap: 0;
+  }
+  .empty-icon {
+    width: 72px; height: 72px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin-bottom: 20px;
+  }
+  .empty-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 26px; font-weight: 800; color: #e8e4de;
+    letter-spacing: 0.3px; margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .empty-sub { font-size: 14px; color: #4a4540; line-height: 1.5; margin-bottom: 28px; }
+  .empty-cta {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none; border-radius: 14px; padding: 15px 28px;
+    color: #0d0c0b; font-size: 16px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.3px;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(245,158,11,0.35);
+  }
+  .empty-cta:active { transform: scale(0.97); }
+  .empty-tip {
+    margin-top: 20px; font-size: 12px; color: #2e2c28;
+    padding: 10px 14px; background: rgba(255,255,255,0.02);
+    border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);
+    line-height: 1.5;
+  }
+
+  /* INITIATIVE SETUP */
+  .init-setup {
+    flex: 1; display: flex; flex-direction: column;
+    padding: 32px 24px;
+  }
+  .init-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px; font-weight: 800; color: #e8e4de;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .init-sub { font-size: 14px; color: #5a5550; margin-bottom: 24px; }
+  .init-combatant-list { flex: 1; overflow-y: auto; margin-bottom: 20px; }
+  .init-combatant-list::-webkit-scrollbar { display: none; }
+  .init-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .init-name { flex: 1; font-size: 15px; font-weight: 500; color: #c8c0b4; }
+  .init-input {
+    width: 54px; background: #0d0c0b;
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 7px 10px;
+    color: #e8e4de; font-size: 16px; font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; text-align: center; outline: none;
+  }
+  .roll-cta {
+    width: 100%;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: none; border-radius: 14px; padding: 15px;
+    color: #0d0c0b; font-size: 16px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.3px;
+    transition: transform 0.15s;
+  }
+  .roll-cta:active { transform: scale(0.97); }
+
+  /* HP SETUP SCREEN */
+  .hp-setup { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .hp-setup-header { padding: 20px 20px 12px; flex-shrink: 0; }
+  .hp-setup-title { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; color: #e8e4de; text-transform: uppercase; letter-spacing: 0.5px; }
+  .hp-setup-sub { font-size: 13px; color: #5a5550; margin-top: 4px; }
+  .hp-setup-list { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+  .hp-setup-list::-webkit-scrollbar { display: none; }
+  .hp-setup-row {
+    background: #1a1917; border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 14px; margin-bottom: 8px;
+  }
+  .hp-setup-row.is-player { border-color: rgba(245,158,11,0.2); }
+  .hp-setup-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .hp-setup-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 5px; flex-shrink: 0;
+  }
+  .badge-player { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+  .badge-monster { background: rgba(220,38,38,0.12); color: #f87171; border: 1px solid rgba(220,38,38,0.25); }
+  .badge-group { background: rgba(99,102,241,0.15); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.3); }
+  .hp-setup-name-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #e8e4de; font-size: 16px; font-weight: 600;
+    font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.3px;
+    min-width: 0;
+  }
+  .hp-setup-fields { display: flex; gap: 8px; align-items: flex-end; }
+  .hp-field { flex: 1; }
+  .hp-field-label { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #4a4540; margin-bottom: 5px; }
+  .hp-field-input {
+    width: 100%; background: #0d0c0b; border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 9px 12px;
+    color: #e8e4de; font-size: 18px; font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; text-align: center; outline: none;
+    transition: border-color 0.15s;
+  }
+  .hp-field-input:focus { border-color: rgba(245,158,11,0.5); }
+  .pick-monster-btn {
+    padding: 9px 12px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: #8a8078; font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    text-transform: uppercase; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .pick-monster-btn:hover { background: rgba(255,255,255,0.09); color: #c8c0b4; }
+  .pick-monster-btn.has-pick { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.3); color: #f87171; }
+  .hp-setup-footer { padding: 12px 16px; flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .group-hp-note { font-size: 11px; color: #4a4540; margin-top: 6px; text-align: center; }
+
+  /* MONSTER PICKER */
+  .monster-picker-sheet { max-height: 75%; }
+  .monster-search-wrap { padding: 0 20px 12px; position: relative; }
+  .monster-search {
+    width: 100%; background: #0d0c0b; border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 10px 14px 10px 38px;
+    color: #e8e4de; font-size: 15px; font-family: 'DM Sans', sans-serif;
+    outline: none; transition: border-color 0.15s;
+  }
+  .monster-search:focus { border-color: rgba(245,158,11,0.5); }
+  .search-icon { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); color: #4a4540; font-size: 14px; pointer-events: none; }
+  .monster-list { overflow-y: auto; max-height: 340px; padding: 0 20px 8px; }
+  .monster-list::-webkit-scrollbar { display: none; }
+  .monster-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    transition: background 0.12s;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .monster-item:last-child { border-bottom: none; }
+  .monster-item:hover, .monster-item:active { background: rgba(255,255,255,0.06); }
+  .monster-item-name { flex: 1; font-size: 14px; font-weight: 600; color: #c8c0b4; }
+  .monster-meta { display: flex; gap: 8px; align-items: center; }
+  .monster-hp { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700; color: #e8e4de; }
+  .monster-ac { font-size: 11px; color: #5a5550; }
+  .monster-cr { font-size: 10px; font-weight: 700; background: rgba(255,255,255,0.06); border-radius: 4px; padding: 2px 5px; color: #6b6560; }
+  .type-filter { display: flex; gap: 6px; overflow-x: auto; padding: 0 20px 12px; }
+  .type-filter::-webkit-scrollbar { display: none; }
+  .type-chip {
+    padding: 5px 11px; border-radius: 20px; white-space: nowrap;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    color: #6b6560; transition: background 0.12s, color 0.12s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .type-chip.active { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.35); color: #f59e0b; }
+
+  /* Animations */
+  @keyframes slideInUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes slideToBottom { from { transform: translateY(0); } to { transform: translateY(110%); } }
+  @keyframes flash { 0%, 100% { background: #1a1917; } 50% { background: #251f10; } }
+  .flash-anim { animation: flash 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .animate-in { animation: slideInUp 0.25s ease forwards; }
+
+  /* Drag ghost */
+  .drag-ghost {
+    position: absolute; pointer-events: none; z-index: 999;
+    left: 12px; right: 12px;
+    opacity: 0.92;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.7), 0 0 0 1.5px rgba(245,158,11,0.4);
+    border-radius: 14px;
+    transform: scale(1.03);
+  }
+  .drag-placeholder {
+    margin: 0 12px 6px;
+    border-radius: 14px;
+    background: rgba(245,158,11,0.06);
+    border: 1.5px dashed rgba(245,158,11,0.25);
+    transition: height 0.1s;
+  }
+  .combatant-wrapper.is-dragging {
+    opacity: 0.25;
+  }
+  .drop-indicator {
+    height: 2px; margin: -3px 12px 1px;
+    background: linear-gradient(90deg, transparent, #f59e0b, transparent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(245,158,11,0.5);
+    pointer-events: none;
+  }
+  .drag-hint {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10px; color: #3a3830; letter-spacing: 0.3px;
+    justify-content: center; padding: 4px 0 0;
+  }
+  /* Turn transition */
+  @keyframes nextTurn {
+    0% { transform: translateY(0); opacity: 1; }
+    40% { transform: translateY(-8px); opacity: 0; }
+    41% { transform: translateY(10px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  .next-turn-anim { animation: nextTurn 0.35s ease; }
+
+  /* Swipe log hint */
+  .log-hint {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; color: #2e2c28; white-space: nowrap;
+    pointer-events: none; letter-spacing: 0.3px;
+  }
+
+  /* ── DESKTOP / TABLET LAYOUT ── */
+  .desktop-app {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    background: #0d0c0b;
+  }
+  .desktop-app .app {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .desktop-topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px;
+    background: #0d0c0b;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0; z-index: 50;
+  }
+  .desktop-topbar .round-badge { font-size: 14px; }
+  .desktop-topbar .round-badge span { font-size: 18px; }
+  .desktop-topbar .next-btn { padding: 9px 18px; font-size: 16px; }
+  .desktop-app-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    color: #e8e4de; text-transform: uppercase;
+    margin-right: 8px;
+  }
+
+  .combat-wide-body {
+    flex: 1; display: grid;
+    grid-template-columns: 380px 1fr;
+    overflow: hidden;
+  }
+  @media (min-width: 1100px) {
+    .combat-wide-body { grid-template-columns: 420px 1fr; }
+  }
+  .combat-list-col {
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    position: relative;
+  }
+  .combat-list-col .initiative-list {
+    flex: 1; overflow-y: auto;
+  }
+  .combat-add-bar {
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+  .combat-add-bar button {
+    width: 100%; padding: 10px; border-radius: 12px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: #a09888; font-size: 14px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .combat-add-bar button:hover { background: rgba(255,255,255,0.09); color: #c8c0b4; }
+
+  .combat-detail-col {
+    display: flex; flex-direction: column; gap: 0; overflow: hidden;
+    background: #0a0908;
+  }
+
+  /* Active combatant right panel */
+  .detail-panel {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .detail-panel-empty {
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px; height: 160px;
+    color: #3a3730; font-size: 14px;
+  }
+  .detail-combatant-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px; font-weight: 800; color: #e8e4de;
+    letter-spacing: 0.5px; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .detail-turn-indicator {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 5px;
+    background: rgba(245,158,11,0.15); color: #f59e0b;
+    border: 1px solid rgba(245,158,11,0.3);
+  }
+  .detail-meta-row {
+    display: flex; gap: 12px; align-items: center;
+    margin-bottom: 12px; font-size: 13px; color: #5a5550;
+  }
+  .detail-meta-val { color: #a09888; font-weight: 600; }
+  .detail-hp-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  }
+  .detail-hp-big {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 42px; font-weight: 800; line-height: 1;
+    color: #e8e4de;
+  }
+  .detail-hp-max { font-size: 18px; color: #4a4540; font-weight: 600; }
+  .detail-hp-actions { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+  .detail-hp-btn {
+    padding: 8px 16px; border-radius: 10px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+  }
+  .detail-hp-btn:active { transform: scale(0.96); }
+  .detail-hp-btn.dmg { background: rgba(220,38,38,0.2); color: #f87171; border: 1px solid rgba(220,38,38,0.3); }
+  .detail-hp-btn.heal { background: rgba(22,163,74,0.15); color: #4ade80; border: 1px solid rgba(22,163,74,0.25); }
+  .detail-hp-btn.cond { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.25); }
+
+  .detail-attacks-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 6px; margin-bottom: 10px;
+  }
+  .detail-attack-card {
+    padding: 8px 12px; border-radius: 9px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .detail-attack-name { font-size: 12px; font-weight: 700; color: #c8c0b4; margin-bottom: 2px; }
+  .detail-attack-stats { font-size: 11px; color: #6b6560; display: flex; gap: 6px; }
+  .detail-attack-bonus { color: #fbbf24; font-weight: 700; font-family: 'Barlow Condensed', sans-serif; font-size: 13px; }
+
+  .detail-conditions-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+
+  /* Right panel log */
+  .right-log-panel {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    padding: 0;
+  }
+  .right-log-header {
+    padding: 14px 24px 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: #3a3730;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    flex-shrink: 0;
+  }
+  .right-log-entries {
+    flex: 1; overflow-y: auto; padding: 10px 24px 16px;
+    display: flex; flex-direction: column-reverse;
+  }
+  .right-log-entries::-webkit-scrollbar { width: 4px; }
+  .right-log-entries::-webkit-scrollbar-track { background: transparent; }
+  .right-log-entries::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+
+  /* Desktop non-combat screens — centered, max-width */
+  .desktop-screen-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .desktop-screen-inner {
+    width: 100%; max-width: 560px; height: 100%;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+
+// ──────────────── Utilities ────────────────
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+function hpColor(hp, max) {
+  const pct = max > 0 ? hp / max : 0;
+  if (pct <= 0) return '#374151';
+  if (pct <= 0.25) return '#dc2626';
+  if (pct <= 0.5) return '#f59e0b';
+  return '#22c55e';
+}
+
+function parseCombatants(input) {
+  const combatants = [];
+  const parts = input.split(/[,+&]/);
+  parts.forEach(part => {
+    part = part.trim();
+    if (!part) return;
+    const match = part.match(/^(\d+)\s+(.+)$/);
+    if (match) {
+      const count = parseInt(match[1]);
+      const name = match[2].trim();
+      const isPlayer = /aria|bard|rogue|wizard|fighter|paladin|ranger|monk|cleric|druid/i.test(name);
+      const maxHp = isPlayer ? Math.floor(Math.random()*12)+18 : Math.floor(Math.random()*10)+8;
+      if (count > 1) {
+        combatants.push({
+          id: uid(), type: 'group', name: name,
+          members: Array.from({length: count}, (_, i) => ({
+            id: uid(), name: `${name} ${i+1}`,
+            hp: maxHp, maxHp, conditions: [], initiative: 0
+          })),
+          initiative: 0, conditions: [], collapsed: true
+        });
+      } else {
+        combatants.push({ id: uid(), type: 'single', name, hp: maxHp, maxHp, conditions: [], initiative: 0 });
+      }
+    } else {
+      const isPlayer = /aria|bard|rogue|wizard|fighter|paladin|ranger|monk|cleric|druid/i.test(part);
+      const maxHp = isPlayer ? Math.floor(Math.random()*12)+18 : Math.floor(Math.random()*10)+8;
+      combatants.push({ id: uid(), type: 'single', name: part, hp: maxHp, maxHp, conditions: [], initiative: 0 });
+    }
+  });
+  return combatants;
+}
+
+function rollD20() { return Math.floor(Math.random()*20)+1; }
+
+// ──────────────── HPBar ────────────────
+function HPBar({ hp, maxHp, size = 'sm' }) {
+  const pct = maxHp > 0 ? Math.max(0, hp / maxHp) * 100 : 0;
+  const color = hpColor(hp, maxHp);
+  return (
+    <div className="hp-row">
+      <div className="hp-bar-track">
+        <div className="hp-bar-fill" style={{width: `${pct}%`, background: color}}></div>
+      </div>
+      <span className="hp-text">{hp}</span>
+    </div>
+  );
+}
+
+// ──────────────── ConditionTag ────────────────
+function ConditionTag({ cond, onRemove }) {
+  return (
+    <span className="condition-tag" onClick={e => { e.stopPropagation(); onRemove && onRemove(); }}>
+      {cond.name} {cond.duration > 0 && <span className="cond-dur">({cond.duration})</span>}
+      {onRemove && <span style={{opacity:0.5}}>×</span>}
+    </span>
+  );
+}
+
+// ──────────────── SwipeRow ────────────────
+function SwipeRow({ children, onSwipeLeft, onSwipeRight, disabled }) {
+  const ref = useRef(null);
+  const startX = useRef(0);
+  const isDragging = useRef(false);
+  const [offset, setOffset] = useState(0);
+  const [revealed, setRevealed] = useState(null); // 'left' | 'right' | null
+
+  const THRESHOLD = 60;
+
+  function onTouchStart(e) {
+    startX.current = e.touches[0].clientX;
+    isDragging.current = true;
+    setRevealed(null);
+  }
+  function onTouchMove(e) {
+    if (!isDragging.current) return;
+    const dx = e.touches[0].clientX - startX.current;
+    const clamped = Math.max(-160, Math.min(0, dx));
+    const clampedR = Math.max(0, Math.min(160, dx));
+    if (dx < 0) setOffset(clamped);
+    else setOffset(clampedR);
+  }
+  function onTouchEnd(e) {
+    isDragging.current = false;
+    const dx = e.changedTouches[0].clientX - startX.current;
+    if (dx < -THRESHOLD) {
+      setOffset(-160);
+      setRevealed('left');
+    } else if (dx > THRESHOLD) {
+      setOffset(160);
+      setRevealed('right');
+    } else {
+      setOffset(0);
+      setRevealed(null);
+    }
+  }
+  function reset() { setOffset(0); setRevealed(null); }
+
+  return (
+    <div style={{position:'relative', overflow:'hidden', borderRadius: 14}}>
+      {/* Left swipe actions (damage/heal/condition) */}
+      <div className="swipe-actions-left" style={{opacity: offset < -10 ? 1 : 0, pointerEvents: revealed === 'left' ? 'auto' : 'none'}}>
+        <button className="swipe-action-btn sa-condition" onClick={() => { reset(); onSwipeLeft && onSwipeLeft('condition'); }}>
+          <span className="action-icon">✦</span>COND
+        </button>
+        <button className="swipe-action-btn sa-heal" onClick={() => { reset(); onSwipeLeft && onSwipeLeft('heal'); }}>
+          <span className="action-icon">+</span>HEAL
+        </button>
+        <button className="swipe-action-btn sa-damage" onClick={() => { reset(); onSwipeLeft && onSwipeLeft('damage'); }}>
+          <span className="action-icon">⚔</span>DMG
+        </button>
+      </div>
+      {/* Right swipe actions (delay/move/remove) */}
+      <div className="swipe-actions-right" style={{opacity: offset > 10 ? 1 : 0, pointerEvents: revealed === 'right' ? 'auto' : 'none'}}>
+        <button className="swipe-action-btn sa-delay" onClick={() => { reset(); onSwipeRight && onSwipeRight('delay'); }}>
+          <span className="action-icon">⏸</span>DELAY
+        </button>
+        <button className="swipe-action-btn sa-move" onClick={() => { reset(); onSwipeRight && onSwipeRight('move'); }}>
+          <span className="action-icon">↕</span>MOVE
+        </button>
+        <button className="swipe-action-btn sa-remove" onClick={() => { reset(); onSwipeRight && onSwipeRight('remove'); }}>
+          <span className="action-icon">✕</span>REM
+        </button>
+      </div>
+      <div
+        style={{transform: `translateX(${offset}px)`, transition: isDragging.current ? 'none' : 'transform 0.25s ease', willChange: 'transform'}}
+        onTouchStart={disabled ? null : onTouchStart}
+        onTouchMove={disabled ? null : onTouchMove}
+        onTouchEnd={disabled ? null : onTouchEnd}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ──────────────── CombatantCard ────────────────
+function CombatantCard({ combatant, isActive, isExpanded, onTap, onAction, onSwipeLeft, onSwipeRight, animClass }) {
+  const isDead = combatant.type === 'single' ? combatant.hp <= 0 :
+    combatant.members && combatant.members.every(m => m.hp <= 0);
+
+  let cardClass = `combatant-card${isActive ? ' active-card' : ''}${isDead ? ' dead-card' : ''}${animClass ? ' ' + animClass : ''}`;
+
+  if (combatant.type === 'group' && combatant.collapsed) {
+    const hps = combatant.members.map(m => m.hp);
+    const maxHps = combatant.members.map(m => m.maxHp);
+    return (
+      <SwipeRow onSwipeLeft={onSwipeLeft} onSwipeRight={onSwipeRight}>
+        <div className={cardClass} onClick={onTap}>
+          {isActive && <div className="active-indicator"></div>}
+          <div className="card-main-row">
+            <span className="turn-indicator">{isActive ? '▶' : ''}</span>
+            <span className="combatant-name">{combatant.name} <span style={{color:'#4a4540', fontSize:14, fontWeight:400}}>({combatant.members.length})</span></span>
+            <span className="initiative-num">{combatant.initiative || '–'}</span>
+          </div>
+          <div style={{marginTop:6, display:'flex', gap:3}}>
+            {hps.map((hp, i) => (
+              <div key={i} style={{width:8, height:8, borderRadius:'50%', background: hpColor(hp, maxHps[i])}}></div>
+            ))}
+          </div>
+        </div>
+      </SwipeRow>
+    );
+  }
+
+  if (combatant.type === 'group' && !combatant.collapsed) {
+    return (
+      <div>
+        <div className={`combatant-card${isActive ? ' active-card' : ''}`} onClick={onTap} style={{borderRadius: '14px 14px 0 0', marginBottom:1}}>
+          {isActive && <div className="active-indicator"></div>}
+          <div className="card-main-row">
+            <span className="turn-indicator">{isActive ? '▶' : ''}</span>
+            <span className="combatant-name" style={{fontStyle:'italic', opacity:0.7}}>{combatant.name} (group)</span>
+            <span style={{color:'#4a4540', fontSize:12}}>▲ collapse</span>
+          </div>
+        </div>
+        {combatant.members.map((member, i) => {
+          const mDead = member.hp <= 0;
+          return (
+            <div key={member.id} className={`combatant-card${mDead ? ' dead-card' : ''}`}
+              style={{borderRadius: i === combatant.members.length-1 ? '0 0 14px 14px' : '0', marginBottom: i === combatant.members.length-1 ? 0 : 1, borderTop:'1px solid rgba(255,255,255,0.04)'}}
+              onClick={() => onAction && onAction(member.id, 'expand-member')}
+            >
+              <div className="card-main-row">
+                <span style={{width:14}}></span>
+                <span className="combatant-name" style={{fontSize:15}}>{member.name}</span>
+              </div>
+              <HPBar hp={member.hp} maxHp={member.maxHp} />
+              {member.conditions.length > 0 && (
+                <div className="conditions-row">
+                  {member.conditions.map(c => <ConditionTag key={c.id} cond={c} onRemove={() => onAction && onAction(member.id, 'remove-cond', c.id)} />)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <SwipeRow onSwipeLeft={onSwipeLeft} onSwipeRight={onSwipeRight}>
+      <div className={cardClass} onClick={onTap}>
+        {isActive && <div className="active-indicator"></div>}
+        <div className="card-main-row">
+            <span className="turn-indicator">{isActive ? '▶' : ''}</span>
+            <span className="combatant-name">{combatant.name}</span>
+            {React.useContext(TweaksCtx).showInitiativeNumbers !== false && <span className="initiative-num">{combatant.initiative || '–'}</span>}
+        </div>
+        {!isExpanded && <HPBar hp={combatant.hp} maxHp={combatant.maxHp} />}
+        {!isExpanded && combatant.conditions.length > 0 && (
+          <div className="conditions-row">
+            {combatant.conditions.map(c => <ConditionTag key={c.id} cond={c} />)}
+          </div>
+        )}
+        {isExpanded && (
+          <div className="expanded-content">
+            <div className="expanded-hp-row">
+              <span className="expanded-hp-label">Hit Points</span>
+              <span className="expanded-hp-val">{combatant.hp}<span> / {combatant.maxHp}</span></span>
+            </div>
+            <HPBar hp={combatant.hp} maxHp={combatant.maxHp} />
+            {combatant.conditions.length > 0 && (
+              <div className="conditions-row" style={{margin: '10px 0 0'}}>
+                {combatant.conditions.map(c => <ConditionTag key={c.id} cond={c} onRemove={() => onAction && onAction(combatant.id, 'remove-cond', c.id)} />)}
+              </div>
+            )}
+            {combatant.attacks && combatant.attacks.length > 0 && (
+              <div style={{marginTop:10}}>
+                <div style={{fontSize:10, fontWeight:700, letterSpacing:'0.6px', textTransform:'uppercase', color:'#4a4540', marginBottom:6}}>Attacks</div>
+                <div style={{display:'flex', flexDirection:'column', gap:4}}>
+                  {combatant.attacks.filter(a => a.bonus !== null).map(a => (
+                    <div key={a.name} style={{display:'flex', alignItems:'center', gap:8, padding:'6px 10px', background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)', borderRadius:8}}>
+                      <span style={{fontSize:13, fontWeight:600, color:'#c8c0b4', flex:1}}>{a.name}</span>
+                      <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:13, fontWeight:700, color:'#fbbf24'}}>+{a.bonus}</span>
+                      <span style={{fontSize:11, color:'#6b6560'}}>{a.damage}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="action-btn-group" style={{marginTop:12}}>
+              <button className="action-btn ab-damage" onClick={e => { e.stopPropagation(); onAction && onAction(combatant.id, 'damage'); }}>⚔ Damage</button>
+              <button className="action-btn ab-heal" onClick={e => { e.stopPropagation(); onAction && onAction(combatant.id, 'heal'); }}>+ Heal</button>
+              <button className="action-btn ab-condition" onClick={e => { e.stopPropagation(); onAction && onAction(combatant.id, 'condition'); }}>✦ Cond</button>
+            </div>
+            <button className="collapse-btn" onClick={e => { e.stopPropagation(); onTap(); }}>Collapse ▲</button>
+          </div>
+        )}
+      </div>
+    </SwipeRow>
+  );
+}
+
+// ──────────────── BottomSheet ────────────────
+function BottomSheet({ onClose, children, title, subtitle }) {
+  return (
+    <>
+      <div className="sheet-backdrop" onClick={onClose}></div>
+      <div className="bottom-sheet" style={{animation:'slideInUp 0.3s cubic-bezier(0.32,0.72,0,1)'}}>
+        <div className="sheet-handle" onClick={onClose}></div>
+        <div className="sheet-title">{title}{subtitle && <div className="sheet-subtitle">{subtitle}</div>}</div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+// ──────────────── TWEAKS ────────────────
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accentColor": "#ff9300",
+  "cardDensity": "comfortable",
+  "showInitiativeNumbers": true,
+  "hpBarStyle": "bar",
+  "activeGlow": true
+}/*EDITMODE-END*/;
+
+// ──────────────── Tweaks Context ────────────────
+const TweaksCtx = React.createContext({});
+
+// ──────────────── CONDITIONS LIST ────────────────
+const CONDITIONS = ['Poisoned','Blinded','Stunned','Frightened','Paralyzed','Prone','Restrained','Charmed','Exhausted','Invisible','Burning','Cursed'];
+
+// ──────────────── MONSTER DATABASE ────────────────
+// Monsters now load at runtime from /monsters/*.yaml collections (see manifest.json),
+// merged with any custom monsters the user has saved to localStorage.
+// MONSTERS is a fallback used only if collection loading fails (e.g. opened via file://).
+const FALLBACK_MONSTERS = [
+  {name:'Goblin',hp:7,ac:15,cr:'1/4',type:'humanoid',attacks:[{name:'Scimitar',bonus:4,damage:'1d6+2 slashing'}]},
+  {name:'Skeleton',hp:13,ac:13,cr:'1/4',type:'undead',attacks:[{name:'Shortsword',bonus:4,damage:'1d6+2 piercing'}]},
+  {name:'Wolf',hp:11,ac:13,cr:'1/4',type:'beast',attacks:[{name:'Bite',bonus:4,damage:'2d4+2 piercing'}]}
+];
+
+async function loadMonsterCollections() {
+  // Returns { collections: [{id,name,description,monsters,enabled}], errors: [] }
+  const errors = [];
+  let manifest;
+  try {
+    const r = await fetch('monsters/manifest.json', {cache:'no-cache'});
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    manifest = await r.json();
+  } catch (e) {
+    errors.push('Could not load monsters/manifest.json: ' + e.message);
+    return { collections: [], errors };
+  }
+  const enabledMap = JSON.parse(localStorage.getItem('enabledCollections') || '{}');
+  const collections = [];
+  for (const entry of (manifest.collections || [])) {
+    try {
+      const r = await fetch('monsters/' + entry.file, {cache:'no-cache'});
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const text = await r.text();
+      const data = jsyaml.load(text);
+      const id = data.id || entry.id;
+      const enabled = enabledMap[id] !== undefined ? enabledMap[id] : entry.defaultEnabled !== false;
+      collections.push({
+        id,
+        name: data.name || id,
+        description: data.description || '',
+        file: entry.file,
+        monsters: (data.monsters || []).map(m => ({...m, _collection: id, _collectionName: data.name || id})),
+        enabled
+      });
+    } catch (e) {
+      errors.push('Could not load ' + entry.file + ': ' + e.message);
+    }
+  }
+  return { collections, errors };
+}
+
+// ──────────────── MAIN APP ────────────────
+function CombatApp({ layoutMode = 'mobile' }) {
+  const isWide = layoutMode === 'wide';
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const accent = tweaks.accentColor;
+  const cardPad = tweaks.cardDensity === 'compact' ? '8px 12px' : '12px 14px';
+  const cardGap = tweaks.cardDensity === 'compact' ? '4px' : '6px';
+  const [screen, setScreen] = useState(() => { try { const p = JSON.parse(localStorage.getItem('combatState') || '{}'); return p.screen || 'empty'; } catch (e) { return 'empty'; } }); // empty | hp-setup | init-setup | combat
+  const [combatants, setCombatants] = useState(() => { try { const p = JSON.parse(localStorage.getItem('combatState') || '{}'); return p.combatants || []; } catch (e) { return []; } });
+  // Persisted combat state — restored on mount via the load effect below.
+  const [collections, setCollections] = useState([]);
+  const [collectionErrors, setCollectionErrors] = useState([]);
+  const [customMonsters, setCustomMonsters] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('customMonsters') || '[]'); } catch (e) { return []; }
+  });
+  const [newMonster, setNewMonster] = useState(null); // {name, hp, ac, cr, type, attacks:[{name,bonus,damage}]} or null
+  const MONSTERS = React.useMemo(() => {
+    const fromCollections = collections.filter(c => c.enabled).flatMap(c => c.monsters);
+    const custom = customMonsters.map(m => ({...m, _collection:'custom', _collectionName:'My Monsters'}));
+    if (fromCollections.length === 0 && custom.length === 0) return FALLBACK_MONSTERS;
+    return [...fromCollections, ...custom];
+  }, [collections, customMonsters]);
+
+  // Load YAML collections on mount.
+  React.useEffect(() => {
+    let cancelled = false;
+    loadMonsterCollections().then(({collections: cs, errors}) => {
+      if (cancelled) return;
+      setCollections(cs);
+      setCollectionErrors(errors);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Persist combat state to localStorage.
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('combatState', JSON.stringify({
+        combatants, round, activeIndex, log, screen
+      }));
+    } catch (e) {}
+  }, [combatants, round, activeIndex, log, screen]);
+
+  // Persist custom monsters.
+  React.useEffect(() => {
+    try { localStorage.setItem('customMonsters', JSON.stringify(customMonsters)); } catch (e) {}
+  }, [customMonsters]);
+
+  const [hpDraft, setHpDraft] = useState([]); // [{id, name, maxHp, ac, isPlayer}]
+  const [monsterSearch, setMonsterSearch] = useState('');
+  const [monsterTypeFilter, setMonsterTypeFilter] = useState('all');
+  const [pickerTargetId, setPickerTargetId] = useState(null);
+  const [pickerContext, setPickerContext] = useState('draft'); // 'draft' | 'quick-add'
+  const [quickAdd, setQuickAdd] = useState({name:'', count:1, maxHp:'', ac:'', fromMonster:null, isPlayer:false});
+  // Restore combat state from localStorage on first render.
+  const _persisted = (() => {
+    try { return JSON.parse(localStorage.getItem('combatState') || '{}'); } catch (e) { return {}; }
+  })();
+  const [activeIndex, setActiveIndex] = useState(_persisted.activeIndex ?? 0);
+  const [round, setRound] = useState(_persisted.round ?? 1);
+  const [expandedId, setExpandedId] = useState(null);
+  const [sheet, setSheet] = useState(null); // null | {type, targetId}
+  const [addInput, setAddInput] = useState('');
+  const [damageAmt, setDamageAmt] = useState(0);
+  const [customDmg, setCustomDmg] = useState('');
+  const [showLog, setShowLog] = useState(false);
+  const [log, setLog] = useState(() => { try { const p = JSON.parse(localStorage.getItem('combatState') || '{}'); return p.log || []; } catch (e) { return []; } });
+  const [selectedConds, setSelectedConds] = useState([]);
+  const [condDuration, setCondDuration] = useState('2');
+  const [flashId, setFlashId] = useState(null);
+  const [nextTurnAnim, setNextTurnAnim] = useState(false);
+  const [initMode, setInitMode] = useState('auto');
+
+  // ── Drag reorder state ──
+  const [draggingId, setDraggingId] = useState(null);
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+  const [ghostTop, setGhostTop] = useState(0);
+  const [ghostHeight, setGhostHeight] = useState(60);
+  const longPressTimer = useRef(null);
+  const listRef = useRef(null);
+  const cardRefs = useRef({});
+  const dragTouchId = useRef(null);
+  const dragStartPos = useRef(null);
+  const isDragging = useRef(false);
+
+  // Log helper
+  const addLog = useCallback((text) => {
+    setLog(prev => [...prev, {round, text, id: uid()}]);
+  }, [round]);
+
+  // ── Drag reorder handlers (pointer events: mouse + touch) ──
+  function onCardPointerDown(e, cId) {
+    if (sheet || showLog) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragTouchId.current = e.pointerId;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    dragStartPos.current = {x: startX, y: startY};
+    // Mouse: start drag immediately on mousedown for desktop UX.
+    // Touch: long-press to disambiguate from scroll/swipe.
+    const startDrag = () => {
+      isDragging.current = true;
+      setDraggingId(cId);
+      setExpandedId(null);
+      const el = cardRefs.current[cId];
+      if (el && listRef.current) {
+        const listRect = listRef.current.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        setGhostTop(elRect.top - listRect.top + listRef.current.scrollTop);
+        setGhostHeight(elRect.height);
+      }
+      if (navigator.vibrate) navigator.vibrate(30);
+    };
+    if (e.pointerType === 'mouse') {
+      // Defer slightly so simple clicks (tap to expand) still fire onTap
+      longPressTimer.current = setTimeout(startDrag, 140);
+    } else {
+      longPressTimer.current = setTimeout(startDrag, 420);
+    }
+  }
+
+  function onCardPointerMove(e, cId) {
+    // Cancel pending long-press if pointer moves significantly before drag starts (lets users scroll on touch / click on mouse)
+    if (!isDragging.current) {
+      if (dragStartPos.current) {
+        const dx = e.clientX - dragStartPos.current.x;
+        const dy = e.clientY - dragStartPos.current.y;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+          clearTimeout(longPressTimer.current);
+        }
+      }
+      return;
+    }
+    if (draggingId !== cId) return;
+    if (e.cancelable) e.preventDefault();
+    const listRect = listRef.current?.getBoundingClientRect();
+    if (!listRect) return;
+    const relY = e.clientY - listRect.top + listRef.current.scrollTop;
+    setGhostTop(relY - ghostHeight / 2);
+
+    // Find which index to insert at
+    let newIdx = combatants.length;
+    for (let i = 0; i < combatants.length; i++) {
+      const el = cardRefs.current[combatants[i].id];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const midY = r.top + r.height / 2;
+      if (e.clientY < midY) { newIdx = i; break; }
+    }
+    setDragOverIdx(newIdx);
+  }
+
+  function onCardPointerUp(e, cId) {
+    clearTimeout(longPressTimer.current);
+    dragStartPos.current = null;
+    if (!isDragging.current || draggingId !== cId) {
+      isDragging.current = false;
+      return;
+    }
+    isDragging.current = false;
+    if (dragOverIdx !== null) {
+      setCombatants(prev => {
+        const fromIdx = prev.findIndex(c => c.id === cId);
+        if (fromIdx < 0) return prev;
+        const item = prev[fromIdx];
+        const rest = prev.filter(c => c.id !== cId);
+        const insertAt = dragOverIdx > fromIdx ? dragOverIdx - 1 : dragOverIdx;
+        const next = [...rest.slice(0, insertAt), item, ...rest.slice(insertAt)];
+        const activeId = prev[activeIndex]?.id;
+        const newActive = next.findIndex(c => c.id === activeId);
+        setActiveIndex(newActive >= 0 ? newActive : 0);
+        return next;
+      });
+    }
+    setDraggingId(null);
+    setDragOverIdx(null);
+  }
+
+  // ── Mid-combat add (text parse, from FAB) ──
+  function handleAdd() {
+    const parsed = parseCombatants(addInput || 'Unknown');
+    const withInit = parsed.map(c => ({...c, initiative: rollD20()}));
+    withInit.forEach(c => addLog(`${c.name} joins the combat`));
+    setCombatants(prev => [...prev, ...withInit]);
+    setSheet(null);
+    setAddInput('');
+  }
+
+  // ── Quick-add a single combatant to build-combat draft ──
+  function handleQuickAddConfirm() {
+    const name = quickAdd.name.trim() || 'Unknown';
+    const count = Math.max(1, quickAdd.count || 1);
+    const maxHp = quickAdd.maxHp !== '' ? parseInt(quickAdd.maxHp) : 10;
+    const ac = quickAdd.ac !== '' ? parseInt(quickAdd.ac) : 10;
+    const isPlayer = quickAdd.isPlayer;
+
+    if (screen === 'combat') {
+      // Add directly to live combat with rolled initiative
+      let newCombatants;
+      if (count > 1) {
+        newCombatants = [{
+          id: uid(), type: 'group', name, initiative: rollD20(), conditions: [], collapsed: true, ac,
+          members: Array.from({length: count}, (_, i) => ({
+            id: uid(), name: `${name} ${i+1}`, hp: maxHp, maxHp, conditions: [], initiative: 0, ac
+          }))
+        }];
+      } else {
+        newCombatants = [{
+          id: uid(), type: 'single', name, hp: maxHp, maxHp, ac,
+          conditions: [], initiative: rollD20(),
+          attacks: quickAdd.fromMonster?.attacks || []
+        }];
+      }
+      newCombatants.forEach(c => addLog(`${c.name} joins the combat`));
+      setCombatants(prev => [...prev, ...newCombatants]);
+    } else {
+      // Building initial roster
+      const entry = {
+        id: uid(), name, maxHp, ac,
+        isPlayer: count === 1 && isPlayer,
+        fromMonster: quickAdd.fromMonster,
+        attacks: (!isPlayer && quickAdd.fromMonster?.attacks) ? quickAdd.fromMonster.attacks : [],
+        isGroup: count > 1, memberCount: count
+      };
+      setHpDraft(prev => [...prev, entry]);
+    }
+    setSheet(null);
+    setQuickAdd({name:'', count:1, maxHp:'', ac:'', fromMonster:null, isPlayer:false});
+  }
+
+  // ── Apply draft → combatants → go to initiative ──
+  function handleBuildCombatConfirm() {
+    const newCombatants = hpDraft.map(d => {
+      const maxHp = parseInt(d.maxHp) || 10;
+      const ac = parseInt(d.ac) || 10;
+      if (d.isGroup) {
+        return {
+          id: d.id, type: 'group', name: d.name, initiative: 0, conditions: [], collapsed: true, ac,
+          members: Array.from({length: d.memberCount}, (_, i) => ({
+            id: uid(), name: `${d.name} ${i+1}`, hp: maxHp, maxHp, conditions: [], initiative: 0, ac
+          }))
+        };
+      }
+      return {id: d.id, type:'single', name: d.name, hp: maxHp, maxHp, ac, conditions:[], initiative:0, attacks: d.fromMonster?.attacks || d.attacks || []};
+    });
+    setCombatants(newCombatants);
+    // Shuffle order for initiative drag
+    const ids = newCombatants.map(c => c.id);
+    setInitOrder(ids.sort(() => Math.random() - 0.5));
+    setScreen('init-setup');
+  }
+
+  // ── Apply monster pick ──
+  function handleMonsterPick(monster) {
+    if (pickerContext === 'quick-add') {
+      setQuickAdd(prev => ({...prev,
+        name: prev.name || monster.name,
+        maxHp: monster.hp, ac: monster.ac, fromMonster: monster
+      }));
+    } else {
+      setHpDraft(prev => prev.map(d => d.id === pickerTargetId
+        ? {...d, maxHp: monster.hp, ac: monster.ac, fromMonster: monster}
+        : d
+      ));
+    }
+    setPickerTargetId(null);
+    setMonsterSearch('');
+    setMonsterTypeFilter('all');
+  }
+
+  // ── Init-setup drag state ──
+  const [initOrder, setInitOrder] = useState([]);
+  const [initDragId, setInitDragId] = useState(null);
+  const [initDragOverIdx, setInitDragOverIdx] = useState(null);
+  const [initGhostTop, setInitGhostTop] = useState(0);
+  const [initGhostHeight, setInitGhostHeight] = useState(56);
+  const initListRef = useRef(null);
+  const initCardRefs = useRef({});
+  const initLongPress = useRef(null);
+  const initIsDragging = useRef(false);
+  const initTouchId = useRef(null);
+  const initDragStartPos = useRef(null);
+
+  function onInitPointerDown(e, id) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    initTouchId.current = e.pointerId;
+    initDragStartPos.current = {x: e.clientX, y: e.clientY};
+    const startDrag = () => {
+      initIsDragging.current = true;
+      setInitDragId(id);
+      const el = initCardRefs.current[id];
+      if (el && initListRef.current) {
+        const lr = initListRef.current.getBoundingClientRect();
+        const er = el.getBoundingClientRect();
+        setInitGhostTop(er.top - lr.top + initListRef.current.scrollTop);
+        setInitGhostHeight(er.height);
+      }
+      if (navigator.vibrate) navigator.vibrate(30);
+    };
+    initLongPress.current = setTimeout(startDrag, e.pointerType === 'mouse' ? 120 : 300);
+  }
+  function onInitPointerMove(e, id) {
+    if (!initIsDragging.current) {
+      if (initDragStartPos.current) {
+        const dx = e.clientX - initDragStartPos.current.x;
+        const dy = e.clientY - initDragStartPos.current.y;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(initLongPress.current);
+      }
+      return;
+    }
+    if (initDragId !== id) return;
+    if (e.cancelable) e.preventDefault();
+    const lr = initListRef.current?.getBoundingClientRect();
+    if (!lr) return;
+    const relY = e.clientY - lr.top + initListRef.current.scrollTop;
+    setInitGhostTop(relY - initGhostHeight / 2);
+    let newIdx = initOrder.length;
+    for (let i = 0; i < initOrder.length; i++) {
+      const el = initCardRefs.current[initOrder[i]];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      if (e.clientY < mid) { newIdx = i; break; }
+    }
+    setInitDragOverIdx(newIdx);
+  }
+  function onInitPointerUp(e, id) {
+    clearTimeout(initLongPress.current);
+    initDragStartPos.current = null;
+    if (!initIsDragging.current || initDragId !== id) { initIsDragging.current = false; return; }
+    initIsDragging.current = false;
+    if (initDragOverIdx !== null) {
+      setInitOrder(prev => {
+        const from = prev.indexOf(id);
+        if (from < 0) return prev;
+        const rest = prev.filter(x => x !== id);
+        const at = initDragOverIdx > from ? initDragOverIdx - 1 : initDragOverIdx;
+        return [...rest.slice(0, at), id, ...rest.slice(at)];
+      });
+    }
+    setInitDragId(null);
+    setInitDragOverIdx(null);
+  }
+
+  // ── Start combat in drag-set order ──
+  function handleRollInitiative() {
+    setCombatants(prev => {
+      const ordered = initOrder.map((id, i) => {
+        const c = prev.find(x => x.id === id);
+        return c ? {...c, initiative: initOrder.length - i} : null;
+      }).filter(Boolean);
+      // Any combatants not in initOrder go at the end
+      const rest = prev.filter(c => !initOrder.includes(c.id));
+      return [...ordered, ...rest];
+    });
+    setActiveIndex(0);
+    setRound(1);
+    setLog([{round: 1, text: 'Combat begins!', id: uid()}]);
+    setScreen('combat');
+  }
+
+  // ── Next turn ──
+  function handleNextTurn() {
+    setNextTurnAnim(true);
+    setTimeout(() => setNextTurnAnim(false), 400);
+    setCombatants(prev => {
+      const next = prev.map(c => {
+        if (c.type === 'single') {
+          const newConds = c.conditions
+            .map(cond => ({...cond, duration: cond.duration > 0 ? cond.duration - 1 : cond.duration}))
+            .filter(cond => cond.duration !== 0);
+          return {...c, conditions: newConds};
+        }
+        return c;
+      });
+      return next;
+    });
+    const nextIdx = (activeIndex + 1) % combatants.length;
+    if (nextIdx === 0) {
+      // New round
+      setRound(r => {
+        const newR = r + 1;
+        setLog(prev => [...prev, {round: newR, text: `⚔ Round ${newR} begins`, id: uid(), isRound: true}]);
+        return newR;
+      });
+    }
+    const name = combatants[nextIdx]?.name || combatants[nextIdx]?.name;
+    addLog(`${combatants[activeIndex]?.name}'s turn ends → ${name}'s turn`);
+    setActiveIndex(nextIdx);
+    setExpandedId(null);
+    setFlashId(combatants[nextIdx]?.id);
+    setTimeout(() => setFlashId(null), 500);
+  }
+
+  // ── Apply damage/heal ──
+  function applyDamageHeal(type) {
+    const amount = parseInt(customDmg) || damageAmt;
+    if (!amount) { setSheet(null); return; }
+    const targetId = sheet.targetId;
+    setCombatants(prev => prev.map(c => {
+      if (c.id === targetId) {
+        if (c.type === 'single') {
+          const newHp = type === 'damage' ? Math.max(0, c.hp - amount) : Math.min(c.maxHp, c.hp + amount);
+          addLog(type === 'damage' ? `<strong>${c.name}</strong> takes ${amount} damage (${newHp}/${c.maxHp} HP)` : `<strong>${c.name}</strong> heals ${amount} (${newHp}/${c.maxHp} HP)`);
+          return {...c, hp: newHp};
+        }
+        if (c.type === 'group') {
+          const members = [...c.members];
+          // Apply to first living member for damage
+          for (let i = 0; i < members.length; i++) {
+            if (members[i].hp > 0) {
+              members[i] = {...members[i], hp: type === 'damage' ? Math.max(0, members[i].hp - amount) : Math.min(members[i].maxHp, members[i].hp + amount)};
+              break;
+            }
+          }
+          return {...c, members};
+        }
+      }
+      // Also check group members
+      if (c.type === 'group') {
+        const members = c.members.map(m => {
+          if (m.id === targetId) {
+            const newHp = type === 'damage' ? Math.max(0, m.hp - amount) : Math.min(m.maxHp, m.hp + amount);
+            addLog(type === 'damage' ? `<strong>${m.name}</strong> takes ${amount} damage` : `<strong>${m.name}</strong> heals ${amount}`);
+            return {...m, hp: newHp};
+          }
+          return m;
+        });
+        return {...c, members};
+      }
+      return c;
+    }));
+    setSheet(null);
+    setDamageAmt(0);
+    setCustomDmg('');
+  }
+
+  // ── Apply condition ──
+  function applyCondition() {
+    if (selectedConds.length === 0) { setSheet(null); return; }
+    const targetId = sheet.targetId;
+    const dur = parseInt(condDuration) || 0;
+    setCombatants(prev => prev.map(c => {
+      if (c.id === targetId && c.type === 'single') {
+        const newConds = [...c.conditions, ...selectedConds.map(name => ({id: uid(), name, duration: dur}))];
+        return {...c, conditions: newConds};
+      }
+      return c;
+    }));
+    setSelectedConds([]);
+    setSheet(null);
+  }
+
+  // ── Remove combatant ──
+  function removeCombatant(id) {
+    setCombatants(prev => {
+      const updated = prev.filter(c => c.id !== id);
+      // Fix active index
+      return updated;
+    });
+    setActiveIndex(0);
+    setSheet(null);
+  }
+
+  // ── Handle card action ──
+  function handleCardAction(id, action, extra) {
+    if (action === 'damage') setSheet({type: 'damage', targetId: id});
+    if (action === 'heal') setSheet({type: 'heal', targetId: id});
+    if (action === 'condition') setSheet({type: 'condition', targetId: id});
+    if (action === 'remove-cond') {
+      setCombatants(prev => prev.map(c => c.id === id ? {...c, conditions: c.conditions.filter(x => x.id !== extra)} : c));
+    }
+    if (action === 'expand-member') {
+      setSheet({type: 'damage', targetId: id});
+    }
+  }
+
+  // ── Swipe left (quick actions) ──
+  function handleSwipeLeft(cId, action) {
+    setExpandedId(null);
+    setSheet({type: action, targetId: cId});
+  }
+  function handleSwipeRight(cId, action) {
+    if (action === 'remove') {
+      setSheet({type: 'confirm-remove', targetId: cId});
+    } else if (action === 'delay') {
+      const name = combatants.find(c => c.id === cId)?.name;
+      addLog(`${name} delays their turn`);
+      // Move to end
+      setCombatants(prev => {
+        const idx = prev.findIndex(c => c.id === cId);
+        if (idx < 0) return prev;
+        const item = prev[idx];
+        const rest = prev.filter(c => c.id !== cId);
+        return [...rest, item];
+      });
+    }
+  }
+
+  // ── Toggle group ──
+  function toggleGroup(id) {
+    setCombatants(prev => prev.map(c => c.id === id && c.type === 'group' ? {...c, collapsed: !c.collapsed} : c));
+  }
+
+  // ── Active combatant name ──
+  const activeCombatant = combatants[activeIndex];
+
+  // ──────────── RENDER ────────────
+  const accentRgb = tweaks.accentColor || '#f59e0b';
+  return (
+    <TweaksCtx.Provider value={tweaks}>
+    <div className="app">
+      {/* Dynamic CSS vars from tweaks */}
+      {/* Dynamic CSS vars from tweaks */}
+      <style>{`
+        .app { --accent: ${accentRgb}; }
+        .active-card { border-color: color-mix(in srgb, ${accentRgb} 35%, transparent) !important; box-shadow: ${tweaks.activeGlow ? `0 0 0 1px color-mix(in srgb, ${accentRgb} 15%, transparent), inset 0 0 30px color-mix(in srgb, ${accentRgb} 4%, transparent)` : 'none'} !important; }
+        .active-indicator { background: ${accentRgb} !important; box-shadow: 0 0 8px color-mix(in srgb, ${accentRgb} 60%, transparent) !important; }
+        .next-btn { background: linear-gradient(135deg, ${accentRgb}, color-mix(in srgb, ${accentRgb} 80%, #000)) !important; }
+        .mode-chip { background: color-mix(in srgb, ${accentRgb} 12%, transparent) !important; border-color: color-mix(in srgb, ${accentRgb} 25%, transparent) !important; color: ${accentRgb} !important; }
+        .empty-cta { background: linear-gradient(135deg, ${accentRgb}, color-mix(in srgb, ${accentRgb} 80%, #000)) !important; box-shadow: 0 4px 20px color-mix(in srgb, ${accentRgb} 35%, transparent) !important; }
+        .fab { background: linear-gradient(135deg, ${accentRgb}, color-mix(in srgb, ${accentRgb} 80%, #000)) !important; box-shadow: 0 4px 20px color-mix(in srgb, ${accentRgb} 40%, transparent) !important; }
+        .turn-indicator { color: ${accentRgb} !important; }
+        .combatant-wrapper { margin-bottom: ${tweaks.cardDensity === 'compact' ? '4px' : '6px'} !important; }
+        .combatant-card { padding: ${tweaks.cardDensity === 'compact' ? '8px 12px' : '12px 14px'} !important; }
+        ${tweaks.hpBarStyle === 'thick' ? '.hp-bar-track { height: 8px !important; border-radius: 4px !important; }' : ''}
+        ${tweaks.hpBarStyle === 'none' ? '.hp-bar-track { display: none !important; }' : ''}
+        .quick-amt.selected { background: color-mix(in srgb, ${accentRgb} 15%, transparent) !important; border-color: color-mix(in srgb, ${accentRgb} 40%, transparent) !important; color: ${accentRgb} !important; }
+        .roll-cta { background: linear-gradient(135deg, ${accentRgb}, color-mix(in srgb, ${accentRgb} 80%, #000)) !important; }
+        .sheet-btn-confirm { background: linear-gradient(135deg, ${accentRgb}, color-mix(in srgb, ${accentRgb} 80%, #000)) !important; }
+        .drop-indicator { background: linear-gradient(90deg, transparent, ${accentRgb}, transparent) !important; box-shadow: 0 0 8px color-mix(in srgb, ${accentRgb} 50%, transparent) !important; }
+        .hp-field-input:focus, .sheet-input:focus, .num-input:focus, .monster-search:focus { border-color: color-mix(in srgb, ${accentRgb} 50%, transparent) !important; }
+        .radio-item.selected { background: color-mix(in srgb, ${accentRgb} 10%, transparent) !important; border-color: color-mix(in srgb, ${accentRgb} 30%, transparent) !important; }
+        .radio-dot.checked { border-color: ${accentRgb} !important; }
+        .radio-dot.checked::after { background: ${accentRgb} !important; }
+        .type-chip.active { background: color-mix(in srgb, ${accentRgb} 15%, transparent) !important; border-color: color-mix(in srgb, ${accentRgb} 35%, transparent) !important; color: ${accentRgb} !important; }
+      `}</style>
+      {/* EMPTY STATE */}
+      {screen === 'empty' && (
+        <div className={isWide ? 'desktop-screen-wrap' : ''}>
+          <div className={isWide ? 'desktop-screen-inner' : ''}>
+            <div className="empty-state animate-in">
+          <div className="empty-icon">⚔</div>
+          <div className="empty-title">No Active Combat</div>
+          <div className="empty-sub">Add your combatants to begin<br/>tracking initiative and HP.</div>
+          <button className="empty-cta" onClick={() => { setHpDraft([]); setScreen('build-combat'); }}>Begin Combat</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BUILD COMBAT SCREEN */}
+      {screen === 'build-combat' && (
+        <div className={isWide ? 'desktop-screen-wrap' : ''} style={isWide ? {} : {flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div className={isWide ? 'desktop-screen-inner' : ''} style={isWide ? {} : {flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div className="hp-setup animate-in">
+          <div className="hp-setup-header" style={{display:'flex', alignItems:'flex-start', justifyContent:'space-between'}}>
+            <div>
+              <div className="hp-setup-title">Build Combat</div>
+              <div className="hp-setup-sub">{hpDraft.length === 0 ? 'Tap + to add combatants' : `${hpDraft.reduce((s,d) => s + (d.isGroup ? d.memberCount : 1), 0)} combatants`}</div>
+            </div>
+            {hpDraft.length > 0 && (
+              <button className="next-btn" style={{marginTop:4}} onClick={handleBuildCombatConfirm}>Begin →</button>
+            )}
+          </div>
+
+          <div className="hp-setup-list" style={{flex:1}}>
+            {hpDraft.length === 0 && (
+              <div style={{display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:200, gap:10, color:'#3a3730'}}>
+                <div style={{fontSize:40}}>⚔</div>
+                <div style={{fontSize:14}}>No combatants yet</div>
+              </div>
+            )}
+            {hpDraft.map((d, i) => (
+              <div key={d.id} className={`hp-setup-row${d.isPlayer ? ' is-player' : ''}`}>
+                <div className="hp-setup-name-row">
+                  <span className={`hp-setup-badge ${d.isGroup ? 'badge-group' : d.isPlayer ? 'badge-player' : 'badge-monster'}`}>
+                    {d.isGroup ? `×${d.memberCount}` : d.isPlayer ? 'Player' : 'Monster'}
+                  </span>
+                  <input className="hp-setup-name-input" value={d.name}
+                    onChange={e => setHpDraft(prev => prev.map(x => x.id === d.id ? {...x, name: e.target.value} : x))} />
+                  <button onClick={() => setHpDraft(prev => prev.filter(x => x.id !== d.id))}
+                    style={{background:'none', border:'none', color:'#4a4540', fontSize:16, cursor:'pointer', padding:'2px 4px', lineHeight:1}}>×</button>
+                </div>
+                <div className="hp-setup-fields">
+                  <div className="hp-field">
+                    <div className="hp-field-label">Max HP{d.isGroup ? ' (each)' : ''}</div>
+                    <input className="hp-field-input" type="number" placeholder="—"
+                      value={d.maxHp !== '' ? d.maxHp : ''}
+                      onChange={e => setHpDraft(prev => prev.map(x => x.id === d.id ? {...x, maxHp: e.target.value} : x))} />
+                  </div>
+                  <div className="hp-field" style={{maxWidth:80}}>
+                    <div className="hp-field-label">AC</div>
+                    <input className="hp-field-input" type="number" placeholder="—"
+                      value={d.ac !== '' ? d.ac : ''}
+                      onChange={e => setHpDraft(prev => prev.map(x => x.id === d.id ? {...x, ac: e.target.value} : x))} />
+                  </div>
+                  {!d.isPlayer && (
+                    <div style={{display:'flex', flexDirection:'column', justifyContent:'flex-end'}}>
+                      <div className="hp-field-label" style={{visibility:'hidden'}}>_</div>
+                      <button className={`pick-monster-btn${d.fromMonster ? ' has-pick' : ''}`}
+                        onClick={() => { setPickerTargetId(d.id); setPickerContext('draft'); setMonsterSearch(''); setMonsterTypeFilter('all'); }}>
+                        {d.fromMonster ? `✓ ${d.fromMonster.name.split(' ')[0]}` : '📖 List'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Add button */}
+          <div style={{padding:'12px 16px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', gap:10}}>
+            <button onClick={() => setScreen('empty')}
+              style={{background:'none', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, color:'#4a4540', fontSize:14, cursor:'pointer', padding:'12px 16px'}}>←</button>
+            <button className="roll-cta" style={{flex:1}}
+              onClick={() => { setQuickAdd({name:'', count:1, maxHp:'', ac:'', fromMonster:null}); setSheet({type:'quick-add'}); }}>
+              + Add Combatant
+            </button>
+          </div>
+        </div>
+        </div>
+        </div>
+      )}
+
+      {/* HP SETUP SCREEN (legacy — kept for future use) */}
+      {screen === 'hp-setup' && null}
+
+      {/* INITIATIVE SETUP */}
+      {screen === 'init-setup' && (
+        <div className={isWide ? 'desktop-screen-wrap' : ''} style={isWide ? {} : {flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div className={isWide ? 'desktop-screen-inner' : ''} style={isWide ? {} : {flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div className="init-setup animate-in" style={{padding:'20px 0 0', gap:0}}>
+          <div style={{padding:'0 20px 16px'}}>
+            <div className="init-title">Set Initiative Order</div>
+            <div className="init-sub">Drag to set turn order — top goes first</div>
+          </div>
+
+          <div ref={initListRef} style={{flex:1, overflowY:'auto', padding:'0 12px', position:'relative'}}>
+            <div style={{fontSize:10, fontWeight:700, letterSpacing:'0.8px', textTransform:'uppercase', color:'#3a3730', textAlign:'center', paddingBottom:8}}>⠿ long-press to drag</div>
+            {initOrder.map((id, i) => {
+              const c = combatants.find(x => x.id === id);
+              if (!c) return null;
+              const isDraggingThis = initDragId === id;
+              const isPlayer = hpDraft.find(d => d.id === id)?.isPlayer;
+              return (
+                <React.Fragment key={id}>
+                  {initDragOverIdx === i && initDragId && (
+                    <div className="drop-indicator" style={{margin:'0 0 4px'}}></div>
+                  )}
+                  <div
+                    ref={el => { if (el) initCardRefs.current[id] = el; }}
+                    onPointerDown={e => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); onInitPointerDown(e, id); }}
+                    onPointerMove={e => onInitPointerMove(e, id)}
+                    onPointerUp={e => onInitPointerUp(e, id)}
+                    onPointerCancel={() => { clearTimeout(initLongPress.current); initDragStartPos.current = null; initIsDragging.current = false; setInitDragId(null); setInitDragOverIdx(null); }}
+                    style={{
+                      background: isDraggingThis ? '#1f1d1a' : '#1a1917',
+                      border: `1px solid ${isDraggingThis ? 'rgba(245,158,11,0.35)' : 'rgba(255,255,255,0.07)'}`,
+                      borderRadius: 12, padding: '11px 14px',
+                      marginBottom: 6, display:'flex', alignItems:'center', gap:10,
+                      opacity: isDraggingThis ? 0.3 : 1,
+                      userSelect:'none', touchAction:'none',
+                    }}>
+                    <div style={{
+                      width:28, height:28, borderRadius:8, flexShrink:0,
+                      background: i === 0 ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.05)',
+                      border: `1px solid ${i === 0 ? 'rgba(245,158,11,0.4)' : 'rgba(255,255,255,0.08)'}`,
+                      display:'flex', alignItems:'center', justifyContent:'center',
+                      fontFamily:'Barlow Condensed, sans-serif', fontSize:14, fontWeight:800,
+                      color: i === 0 ? '#f59e0b' : '#4a4540',
+                    }}>{i + 1}</div>
+                    <span style={{flex:1, fontFamily:'Barlow Condensed, sans-serif', fontSize:18, fontWeight:700, color:'#e8e4de'}}>
+                      {c.name}{c.type === 'group' ? ` (${c.members.length})` : ''}
+                    </span>
+                    <span className={`hp-setup-badge ${isPlayer ? 'badge-player' : 'badge-monster'}`}>
+                      {isPlayer ? 'Player' : 'Monster'}
+                    </span>
+                    <span style={{color:'#3a3730', fontSize:16, marginLeft:2}}>⠿</span>
+                  </div>
+                  {initDragOverIdx === initOrder.length && i === initOrder.length - 1 && initDragId && (
+                    <div className="drop-indicator" style={{margin:'0 0 4px'}}></div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+            {initDragId && (() => {
+              const c = combatants.find(x => x.id === initDragId);
+              if (!c) return null;
+              return (
+                <div style={{position:'absolute', top:initGhostTop, left:12, right:12, height:initGhostHeight, pointerEvents:'none', zIndex:999, borderRadius:12, background:'#1f1d1a', border:'1px solid rgba(245,158,11,0.4)', opacity:0.92, transform:'scale(1.03)', boxShadow:'0 8px 32px rgba(0,0,0,0.7)', display:'flex', alignItems:'center', padding:'0 14px', gap:10}}>
+                  <span style={{color:'#f59e0b', fontSize:16}}>≡</span>
+                  <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:18, fontWeight:700, color:'#e8e4de'}}>{c.name}</span>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div style={{padding:'14px 16px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', gap:10}}>
+            <button onClick={() => setScreen('build-combat')}
+              style={{background:'none', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, color:'#4a4540', fontSize:14, cursor:'pointer', padding:'12px 16px'}}>←</button>
+            <button className="roll-cta" style={{flex:1}} onClick={handleRollInitiative}>▶ Start Combat</button>
+          </div>
+        </div>
+        </div>
+        </div>
+      )}
+
+      {/* COMBAT SCREEN */}
+      {screen === 'combat' && (
+        <>
+          {/* Top Bar */}
+          <div className="top-bar">
+            <div className="round-badge">Round <span>{round}</span></div>
+            <div className="top-bar-center"></div>
+            <button className="end-combat-btn" onClick={() => setSheet({type:'end-combat'})} title="End Combat">End Combat</button>
+            <button className="next-btn" onClick={handleNextTurn}>▶ Next</button>
+          </div>
+
+          {/* Body: two-col on wide, single col on mobile */}
+          <div className={isWide ? 'combat-wide-body' : ''} style={isWide ? {} : {flex:1, display:'flex', flexDirection:'column', overflow:'hidden', position:'relative'}}>
+
+            {/* Initiative list column */}
+            <div className={isWide ? 'combat-list-col' : ''} style={isWide ? {} : {flex:1, display:'flex', flexDirection:'column', overflow:'hidden', position:'relative'}}>
+              <div className="initiative-list" id="initList" ref={listRef} style={{position:'relative'}}>
+                <div className="drag-hint">⠿ long-press to reorder</div>
+                {combatants.map((c, i) => {
+                  const isActive = i === activeIndex;
+                  const isExp = expandedId === c.id;
+                  const isDraggingThis = draggingId === c.id;
+                  return (
+                    <React.Fragment key={c.id}>
+                      {dragOverIdx === i && draggingId && <div className="drop-indicator"></div>}
+                      <div
+                        className={`combatant-wrapper${isDraggingThis ? ' is-dragging' : ''}`}
+                        ref={el => { if (el) cardRefs.current[c.id] = el; }}
+                        style={isActive && nextTurnAnim ? {animation: 'flash 0.4s ease'} : {}}
+                        onPointerDown={e => { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); onCardPointerDown(e, c.id); }}
+                        onPointerMove={e => onCardPointerMove(e, c.id)}
+                        onPointerUp={e => onCardPointerUp(e, c.id)}
+                        onPointerCancel={e => { clearTimeout(longPressTimer.current); dragStartPos.current = null; isDragging.current = false; setDraggingId(null); setDragOverIdx(null); }}
+                      >
+                        {c.type === 'group' ? (
+                          <CombatantCard combatant={c} isActive={isActive} isExpanded={isExp}
+                            onTap={() => { if (c.collapsed) setExpandedId(isExp ? null : c.id); toggleGroup(c.id); }}
+                            onAction={handleCardAction}
+                            onSwipeLeft={action => handleSwipeLeft(c.id, action)}
+                            onSwipeRight={action => handleSwipeRight(c.id, action)}
+                            animClass={flashId === c.id ? 'flash-anim' : ''} />
+                        ) : (
+                          <CombatantCard combatant={c} isActive={isActive} isExpanded={isExp}
+                            onTap={() => !isDragging.current && setExpandedId(isExp ? null : c.id)}
+                            onAction={handleCardAction}
+                            onSwipeLeft={action => handleSwipeLeft(c.id, action)}
+                            onSwipeRight={action => handleSwipeRight(c.id, action)}
+                            animClass={flashId === c.id ? 'flash-anim' : ''} />
+                        )}
+                      </div>
+                      {dragOverIdx === combatants.length && i === combatants.length - 1 && draggingId && <div className="drop-indicator"></div>}
+                    </React.Fragment>
+                  );
+                })}
+                {draggingId && (() => {
+                  const ghost = combatants.find(c => c.id === draggingId);
+                  if (!ghost) return null;
+                  return (
+                    <div className="drag-ghost" style={{top: ghostTop, height: ghostHeight, position:'absolute'}}>
+                      <div style={{background:'#1f1d1a', border:'1px solid rgba(245,158,11,0.35)', borderRadius:14, padding:'12px 14px', height:'100%'}}>
+                        <div style={{display:'flex', alignItems:'center', gap:10}}>
+                          <span style={{fontSize:13, color:'#f59e0b', width:14}}>≡</span>
+                          <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:18, fontWeight:700, color:'#e8e4de', flex:1}}>{ghost.name}</span>
+                          <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:22, fontWeight:800, color:'#8a7f6a'}}>{ghost.initiative || '–'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Bottom of list col */}
+              {isWide ? (
+                <div className="combat-add-bar">
+                  <button onClick={() => { setQuickAdd({name:'', count:1, maxHp:'', ac:'', fromMonster:null, isPlayer:false}); setSheet({type:'quick-add'}); }}>
+                    + Add Combatant
+                  </button>
+                </div>
+              ) : (
+                <div className="log-hint">↑ Swipe up for event log</div>
+              )}
+            </div>
+
+            {/* RIGHT column: wide only — active detail + log */}
+            {isWide && (() => {
+              const ac = activeCombatant;
+              const pct = ac && ac.type === 'single' ? ac.hp / ac.maxHp : null;
+              const hpColor = pct === null ? '#e8e4de' : pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#fbbf24' : '#f87171';
+              return (
+                <div className="combat-detail-col">
+                  <div className="detail-panel">
+                    {!ac ? (
+                      <div className="detail-panel-empty">
+                        <div style={{fontSize:32}}>⚔</div>
+                        <div>No active combatant</div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="detail-combatant-name">
+                          {ac.name}
+                          <span className="detail-turn-indicator">Active Turn</span>
+                        </div>
+                        <div className="detail-meta-row">
+                          {ac.ac && <span>AC <span className="detail-meta-val">{ac.ac}</span></span>}
+                          {ac.type === 'single' && <span>Initiative <span className="detail-meta-val">{ac.initiative || '–'}</span></span>}
+                        </div>
+                        {ac.type === 'single' && (
+                          <div className="detail-hp-row">
+                            <div>
+                              <span className="detail-hp-big" style={{color: hpColor}}>{ac.hp}</span>
+                              <span className="detail-hp-max"> / {ac.maxHp}</span>
+                            </div>
+                            <div style={{flex:1, marginLeft:12}}>
+                              <HPBar hp={ac.hp} maxHp={ac.maxHp} />
+                            </div>
+                          </div>
+                        )}
+                        <div className="detail-hp-actions" style={{marginBottom: 10}}>
+                          <button className="detail-hp-btn dmg" onClick={() => setSheet({type:'damage', targetId: ac.id, dmgType:'damage'})}>⚔ Damage</button>
+                          <button className="detail-hp-btn heal" onClick={() => setSheet({type:'damage', targetId: ac.id, dmgType:'heal'})}>+ Heal</button>
+                          <button className="detail-hp-btn cond" onClick={() => setSheet({type:'condition', targetId: ac.id})}>✦ Condition</button>
+                        </div>
+                        {ac.conditions && ac.conditions.length > 0 && (
+                          <div className="detail-conditions-row">
+                            {ac.conditions.map(c => <ConditionTag key={c.id} cond={c} onRemove={() => handleCardAction(ac.id, 'remove-cond', c.id)} />)}
+                          </div>
+                        )}
+                        {ac.attacks && ac.attacks.length > 0 && (
+                          <div style={{marginTop:12}}>
+                            <div style={{fontSize:10, fontWeight:700, letterSpacing:'0.6px', textTransform:'uppercase', color:'#3a3730', marginBottom:8}}>Attacks</div>
+                            <div className="detail-attacks-grid">
+                              {ac.attacks.map(a => (
+                                <div key={a.name} className="detail-attack-card">
+                                  <div className="detail-attack-name">{a.name}</div>
+                                  <div className="detail-attack-stats">
+                                    {a.bonus !== null && <span className="detail-attack-bonus">+{a.bonus}</span>}
+                                    <span>{a.damage}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="right-log-panel">
+                    <div className="right-log-header">Event Log</div>
+                    <div className="right-log-entries">
+                      {log.length === 0 && <div style={{color:'#3a3730', fontSize:13}}>No events yet.</div>}
+                      {[...log].reverse().map(entry => (
+                        <div key={entry.id} style={{marginBottom:6}}>
+                          {entry.isRound
+                            ? <div style={{fontSize:10, fontWeight:700, letterSpacing:'0.6px', textTransform:'uppercase', color:'#3a3730', padding:'6px 0', borderTop:'1px solid rgba(255,255,255,0.04)', marginTop:4}}>── {entry.text} ──</div>
+                            : <div style={{fontSize:12, color:'#5a5550', lineHeight:1.5}} dangerouslySetInnerHTML={{__html: `<span style="color:#3a3730;font-size:10px;margin-right:6px">R${entry.round}</span>${entry.text}`}} />
+                          }
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+          </div>
+
+          {/* Mobile FAB */}
+          {!isWide && <button className="fab" onClick={() => { setQuickAdd({name:'', count:1, maxHp:'', ac:'', fromMonster:null, isPlayer:false}); setSheet({type:'quick-add'}); }}>+</button>}
+        </>
+      )}
+
+      {(pickerTargetId || pickerContext === 'quick-add') && pickerTargetId && (() => {
+        const types = ['all', ...Array.from(new Set(MONSTERS.map(m => m.type)))].sort();
+        const filtered = MONSTERS.filter(m => {
+          const matchSearch = m.name.toLowerCase().includes(monsterSearch.toLowerCase());
+          const matchType = monsterTypeFilter === 'all' || m.type === monsterTypeFilter;
+          return matchSearch && matchType;
+        });
+        return (
+          <>
+            <div className="sheet-backdrop" onClick={() => setPickerTargetId(null)}></div>
+            <div className="bottom-sheet monster-picker-sheet" style={{animation:'slideInUp 0.3s cubic-bezier(0.32,0.72,0,1)'}}>
+              <div className="sheet-handle" onClick={() => setPickerTargetId(null)}></div>
+              <div className="sheet-title">📖 Pick Monster<div className="sheet-subtitle">SRD monster stats — tap to apply</div></div>
+              <div className="monster-search-wrap">
+                <span className="search-icon">⌕</span>
+                <input className="monster-search" placeholder="Search monsters…" autoFocus
+                  value={monsterSearch} onChange={e => setMonsterSearch(e.target.value)} />
+              </div>
+              <div style={{display:'flex', gap:8, padding:'0 16px 8px'}}>
+                <button onClick={() => { setNewMonster({name:'', hp:'', ac:'', cr:'', type:'humanoid', attacks:[]}); }}
+                  style={{flex:1, background:'rgba(245,158,11,0.12)', border:'1px solid rgba(245,158,11,0.3)', color:'#f59e0b', borderRadius:10, padding:'8px 12px', fontFamily:"'Barlow Condensed',sans-serif", fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:0.6, cursor:'pointer'}}>+ New Monster</button>
+                <button onClick={() => setSheet({type:'collections'})}
+                  style={{background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.12)', color:'#a09888', borderRadius:10, padding:'8px 12px', fontFamily:"'Barlow Condensed',sans-serif", fontSize:13, fontWeight:700, textTransform:'uppercase', letterSpacing:0.6, cursor:'pointer'}}>⚙ Collections</button>
+              </div>
+              <div className="type-filter">
+                {types.map(t => (
+                  <button key={t} className={`type-chip${monsterTypeFilter === t ? ' active' : ''}`}
+                    onClick={() => setMonsterTypeFilter(t)}>
+                    {t === 'all' ? 'All' : t.charAt(0).toUpperCase() + t.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="monster-list">
+                {filtered.length === 0 && <div style={{color:'#3a3730', fontSize:13, padding:'12px 0'}}>No monsters found.</div>}
+                {filtered.map(m => (
+                  <div key={(m._collection||'')+'/'+m.name} className="monster-item" style={{flexDirection:'column', alignItems:'flex-start', gap:4, position:'relative'}} onClick={() => handleMonsterPick(m)}>
+                    {m._collection && (
+                      <span style={{position:'absolute', top:6, right:8, fontSize:9, color:'#3a3730', fontFamily:"'Barlow Condensed',sans-serif", textTransform:'uppercase', letterSpacing:0.4}}>
+                        {m._collection === 'custom' ? '✦ Custom' : m._collectionName}
+                      </span>
+                    )}
+                    {m._collection === 'custom' && (
+                      <button onClick={e => { e.stopPropagation(); if (confirm('Delete '+m.name+'?')) setCustomMonsters(prev => prev.filter(x => x.name !== m.name)); }}
+                        style={{position:'absolute', bottom:6, right:8, background:'transparent', border:'none', color:'#5a5550', fontSize:11, cursor:'pointer'}}>✕ delete</button>
+                    )}
+                    <div style={{display:'flex', alignItems:'center', gap:8, width:'100%'}}>
+                      <div className="monster-item-name">{m.name}</div>
+                      <div className="monster-meta">
+                        <span className="monster-hp">{m.hp} HP</span>
+                        <span className="monster-ac">AC {m.ac}</span>
+                        <span className="monster-cr">CR {m.cr}</span>
+                      </div>
+                    </div>
+                    {m.attacks && (
+                      <div style={{display:'flex', gap:4, flexWrap:'wrap', paddingLeft:2}}>
+                        {m.attacks.filter(a => a.bonus !== null).map(a => (
+                          <span key={a.name} style={{fontSize:10, background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:4, padding:'1px 6px', color:'#6b6560'}}>
+                            {a.name}: +{a.bonus} · {a.damage}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        );
+      })()}
+
+      {/* ─────── BOTTOM SHEETS ─────── */}
+      {sheet?.type === 'quick-add' && (() => {
+        const nameQuery = quickAdd.name.toLowerCase();
+        const suggestions = MONSTERS.filter(m =>
+          nameQuery.length >= 1
+            ? m.name.toLowerCase().includes(nameQuery)
+            : true
+        );
+        return (
+          <BottomSheet title="Add Combatant" onClose={() => setSheet(null)}>
+            <div className="sheet-body">
+              {/* Name + inline monster suggestions */}
+              <div className="section-label" style={{marginBottom:6}}>Name</div>
+              <input className="sheet-input" placeholder="Type a name or search monsters…"
+                value={quickAdd.name} autoFocus
+                onChange={e => setQuickAdd(prev => ({...prev, name: e.target.value}))}
+                onKeyDown={e => e.key === 'Enter' && handleQuickAddConfirm()} />
+
+              {/* Player / Monster toggle */}
+              <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginTop:12, marginBottom:2, padding:'10px 14px', background:'rgba(255,255,255,0.03)', borderRadius:10, border:'1px solid rgba(255,255,255,0.07)'}}>
+                <span style={{fontSize:13, color:'#a09888', fontWeight:500}}>Type</span>
+                <div style={{display:'flex', gap:0, background:'#0d0c0b', borderRadius:8, overflow:'hidden', border:'1px solid rgba(255,255,255,0.1)'}}>
+                  {[{val:false,label:'Monster'},{val:true,label:'Player'}].map(({val,label}) => (
+                    <button key={label}
+                      onClick={() => setQuickAdd(prev => ({...prev, isPlayer: val, fromMonster: val ? null : prev.fromMonster}))}
+                      style={{
+                        padding:'6px 16px', border:'none', cursor:'pointer',
+                        fontSize:12, fontWeight:700, letterSpacing:'0.3px',
+                        fontFamily:'DM Sans, sans-serif',
+                        background: quickAdd.isPlayer === val
+                          ? (val ? 'rgba(245,158,11,0.2)' : 'rgba(220,38,38,0.15)')
+                          : 'transparent',
+                        color: quickAdd.isPlayer === val
+                          ? (val ? '#f59e0b' : '#f87171')
+                          : '#4a4540',
+                        transition:'background 0.15s, color 0.15s',
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Monster suggestions — only shown for monsters */}
+              {!quickAdd.isPlayer && suggestions.length > 0 && (
+                <div style={{marginTop:8, background:'#0d0c0b', border:'1px solid rgba(255,255,255,0.08)', borderRadius:10, maxHeight:200, overflowY:'auto'}}>
+                  {suggestions.map(m => (
+                    <div key={m.name}
+                      style={{display:'flex', flexDirection:'column', gap:4, padding:'9px 12px', cursor:'pointer', borderBottom:'1px solid rgba(255,255,255,0.04)', transition:'background 0.1s'}}
+                      onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.05)'}
+                      onMouseLeave={e => e.currentTarget.style.background='transparent'}
+                      onClick={() => setQuickAdd(prev => ({...prev, name: m.name, maxHp: String(m.hp), ac: String(m.ac), fromMonster: m, isPlayer: false}))}>
+                      <div style={{display:'flex', alignItems:'center', gap:8}}>
+                        <span style={{flex:1, fontSize:13, fontWeight:600, color: quickAdd.fromMonster?.name === m.name ? '#f59e0b' : '#c8c0b4'}}>
+                          {quickAdd.fromMonster?.name === m.name && '✓ '}{m.name}
+                        </span>
+                        <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:14, fontWeight:700, color:'#e8e4de'}}>{m.hp} HP</span>
+                        <span style={{fontSize:11, color:'#5a5550', minWidth:36}}>AC {m.ac}</span>
+                        <span style={{fontSize:10, fontWeight:700, background:'rgba(255,255,255,0.06)', borderRadius:4, padding:'1px 5px', color:'#6b6560'}}>CR {m.cr}</span>
+                      </div>
+                      {m.attacks && (
+                        <div style={{display:'flex', gap:4, flexWrap:'wrap'}}>
+                          {m.attacks.filter(a => a.bonus !== null).map(a => (
+                            <span key={a.name} style={{fontSize:10, background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)', borderRadius:4, padding:'1px 6px', color:'#5a5550'}}>
+                              {a.name}: +{a.bonus} · {a.damage}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Count stepper */}
+              <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', marginTop:14, marginBottom:14}}>
+                <span style={{fontSize:13, color:'#6b6560', fontWeight:500}}>Count</span>
+                <div style={{display:'flex', alignItems:'center', background:'#0d0c0b', border:'1.5px solid rgba(255,255,255,0.1)', borderRadius:10, overflow:'hidden'}}>
+                  <button className="num-btn" style={{width:40, height:38, borderRadius:0, border:'none', background:'transparent'}}
+                    onClick={() => setQuickAdd(prev => ({...prev, count: Math.max(1, (prev.count||1)-1)}))}>−</button>
+                  <span style={{fontFamily:'Barlow Condensed, sans-serif', fontSize:18, fontWeight:700, color:'#e8e4de', minWidth:36, textAlign:'center', lineHeight:'38px'}}>{quickAdd.count || 1}</span>
+                  <button className="num-btn" style={{width:40, height:38, borderRadius:0, border:'none', background:'transparent'}}
+                    onClick={() => setQuickAdd(prev => ({...prev, count: (prev.count||1)+1}))}>+</button>
+                </div>
+              </div>
+
+              {/* HP + AC */}
+              <div style={{display:'flex', gap:10}}>
+                <div style={{flex:1}}>
+                  <div className="section-label" style={{marginBottom:6}}>Max HP{quickAdd.count > 1 ? ' (each)' : ''}</div>
+                  <input className="hp-field-input" type="number" placeholder="—"
+                    value={quickAdd.maxHp} style={{width:'100%', fontSize:22}}
+                    onChange={e => setQuickAdd(prev => ({...prev, maxHp: e.target.value, fromMonster: null}))} />
+                </div>
+                <div style={{width:100}}>
+                  <div className="section-label" style={{marginBottom:6}}>AC</div>
+                  <input className="hp-field-input" type="number" placeholder="—"
+                    value={quickAdd.ac} style={{width:'100%', fontSize:22}}
+                    onChange={e => setQuickAdd(prev => ({...prev, ac: e.target.value, fromMonster: null}))} />
+                </div>
+              </div>
+            </div>
+            <div className="sheet-btn-row">
+              <button className="sheet-btn-cancel" onClick={() => setSheet(null)}>Cancel</button>
+              <button className="sheet-btn-confirm" onClick={handleQuickAddConfirm}>Add →</button>
+            </div>
+          </BottomSheet>
+        );
+      })()}
+
+      {sheet?.type === 'end-combat' && (
+        <BottomSheet title="End Combat?" onClose={() => setSheet(null)}>
+          <div className="sheet-body">
+            <div style={{fontSize:15, color:'#a09888', paddingBottom:8, lineHeight:1.5}}>
+              This will clear all combatants, the round counter, and the event log. You'll return to the start screen.
+            </div>
+          </div>
+          <div className="sheet-btn-row">
+            <button className="sheet-btn-cancel" onClick={() => setSheet(null)}>Cancel</button>
+            <button className="sheet-btn-danger" onClick={() => {
+              setCombatants([]);
+              setRound(1);
+              setActiveIndex(0);
+              setLog([]);
+              setExpandedId(null);
+              setSheet(null);
+              setScreen('empty');
+              try { localStorage.removeItem('combatState'); } catch (e) {}
+            }}>End Combat</button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {sheet?.type === 'add' && (
+        <BottomSheet title="Add Combatants" subtitle={screen === 'combat' ? 'Adding mid-combat' : ''} onClose={() => setSheet(null)}>
+          <div className="sheet-body">
+            <input
+              className="sheet-input"
+              placeholder='e.g. "3 orcs + goblin boss"'
+              value={addInput}
+              onChange={e => setAddInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAdd()}
+              autoFocus
+            />
+            <div className="sheet-hint">
+              <span>Examples:</span> 3 orcs · goblin boss + 4 goblins · Aria · wizard, fighter
+            </div>
+          </div>
+          <div className="sheet-btn-row">
+            <button className="sheet-btn-cancel" onClick={() => setSheet(null)}>Cancel</button>
+            <button className="sheet-btn-confirm" onClick={handleAdd}>Add →</button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {(sheet?.type === 'damage' || sheet?.type === 'heal') && (() => {
+        const isDmg = sheet.type === 'damage';
+        const target = combatants.find(c => c.id === sheet.targetId) ||
+          combatants.flatMap(c => c.type === 'group' ? c.members : []).find(m => m.id === sheet.targetId);
+        const quickAmts = isDmg ? [1, 5, 10, 20] : [1, 4, 8, 16];
+        return (
+          <BottomSheet
+            title={isDmg ? '⚔ Apply Damage' : '+ Heal'}
+            subtitle={target?.name}
+            onClose={() => { setSheet(null); setDamageAmt(0); setCustomDmg(''); }}
+          >
+            <div className="sheet-body">
+              <div className="section-label" style={{marginBottom:8}}>Quick</div>
+              <div className="quick-amounts">
+                {quickAmts.map(a => (
+                  <button key={a} className={`quick-amt${damageAmt === a && !customDmg ? ' selected' : ''}`}
+                    onClick={() => { setDamageAmt(a); setCustomDmg(''); }}>
+                    {isDmg ? `-${a}` : `+${a}`}
+                  </button>
+                ))}
+              </div>
+              <div className="section-label" style={{marginBottom:8, marginTop:14}}>Custom</div>
+              <div className="number-input-row">
+                <button className="num-btn" onClick={() => { const v = parseInt(customDmg||0); setCustomDmg(String(Math.max(0, v-1))); setDamageAmt(0); }}>−</button>
+                <input className="num-input" type="number" value={customDmg}
+                  onChange={e => { setCustomDmg(e.target.value); setDamageAmt(0); }}
+                  placeholder="0" />
+                <button className="num-btn" onClick={() => { const v = parseInt(customDmg||0); setCustomDmg(String(v+1)); setDamageAmt(0); }}>+</button>
+              </div>
+            </div>
+            <div className="sheet-btn-row">
+              <button className="sheet-btn-cancel" onClick={() => { setSheet(null); setDamageAmt(0); setCustomDmg(''); }}>Cancel</button>
+              <button className={isDmg ? 'sheet-btn-danger' : 'sheet-btn-confirm'} style={isDmg ? {} : {flex:2}}
+                onClick={() => applyDamageHeal(sheet.type)}>
+                {isDmg ? '⚔ Apply Damage' : '+ Apply Heal'}
+              </button>
+            </div>
+          </BottomSheet>
+        );
+      })()}
+
+      {sheet?.type === 'condition' && (() => {
+        const target = combatants.find(c => c.id === sheet.targetId);
+        return (
+          <BottomSheet title="✦ Add Condition" subtitle={target?.name} onClose={() => { setSheet(null); setSelectedConds([]); }}>
+            <div className="sheet-body">
+              <div className="condition-grid">
+                {CONDITIONS.map(cond => (
+                  <button key={cond}
+                    className={`cond-chip${selectedConds.includes(cond) ? ' selected' : ''}`}
+                    onClick={() => setSelectedConds(prev => prev.includes(cond) ? prev.filter(x => x !== cond) : [...prev, cond])}>
+                    {cond}
+                  </button>
+                ))}
+              </div>
+              <div className="dur-row">
+                <span className="dur-label">Duration:</span>
+                <input className="dur-input" type="number" value={condDuration} onChange={e => setCondDuration(e.target.value)} />
+                <span className="dur-label2">rounds (0 = indefinite)</span>
+              </div>
+            </div>
+            <div className="sheet-btn-row">
+              <button className="sheet-btn-cancel" onClick={() => { setSheet(null); setSelectedConds([]); }}>Cancel</button>
+              <button className="sheet-btn-confirm" onClick={applyCondition}>Apply</button>
+            </div>
+          </BottomSheet>
+        );
+      })()}
+
+      {sheet?.type === 'confirm-remove' && (() => {
+        const target = combatants.find(c => c.id === sheet.targetId);
+        return (
+          <BottomSheet title="Remove Combatant" onClose={() => setSheet(null)}>
+            <div className="sheet-body">
+              <div style={{fontSize:15, color:'#a09888', paddingBottom:8}}>
+                Remove <strong style={{color:'#e8e4de'}}>{target?.name}</strong> from combat?
+              </div>
+            </div>
+            <div className="sheet-btn-row">
+              <button className="sheet-btn-cancel" onClick={() => setSheet(null)}>Cancel</button>
+              <button className="sheet-btn-danger" onClick={() => removeCombatant(sheet.targetId)}>Remove</button>
+            </div>
+          </BottomSheet>
+        );
+      })()}
+
+      {newMonster && (
+        <BottomSheet title="✦ New Monster" subtitle="Saved to this browser" onClose={() => setNewMonster(null)}>
+          <div className="sheet-body">
+            <div className="section-label" style={{marginBottom:6}}>Name</div>
+            <input className="sheet-input" placeholder="e.g. Bone Drake" value={newMonster.name}
+              onChange={e => setNewMonster(p => ({...p, name: e.target.value}))} />
+            <div className="hp-grid" style={{marginTop:12}}>
+              <div>
+                <div className="hp-field-label">Max HP</div>
+                <input className="hp-field-input" type="number" placeholder="—"
+                  value={newMonster.hp} onChange={e => setNewMonster(p => ({...p, hp: e.target.value}))} />
+              </div>
+              <div>
+                <div className="hp-field-label">AC</div>
+                <input className="hp-field-input" type="number" placeholder="—"
+                  value={newMonster.ac} onChange={e => setNewMonster(p => ({...p, ac: e.target.value}))} />
+              </div>
+            </div>
+            <div className="hp-grid" style={{marginTop:12}}>
+              <div>
+                <div className="hp-field-label">CR</div>
+                <input className="hp-field-input" placeholder="e.g. 1/4"
+                  value={newMonster.cr} onChange={e => setNewMonster(p => ({...p, cr: e.target.value}))} />
+              </div>
+              <div>
+                <div className="hp-field-label">Type</div>
+                <input className="hp-field-input" placeholder="humanoid"
+                  value={newMonster.type} onChange={e => setNewMonster(p => ({...p, type: e.target.value}))} />
+              </div>
+            </div>
+            <div style={{marginTop:14}}>
+              <div className="section-label" style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6}}>
+                <span>Attacks</span>
+                <button onClick={() => setNewMonster(p => ({...p, attacks: [...p.attacks, {name:'', bonus:'', damage:''}]}))}
+                  style={{background:'transparent', border:'1px solid rgba(255,255,255,0.12)', color:'#a09888', borderRadius:8, padding:'4px 10px', fontSize:11, cursor:'pointer', fontFamily:"'Barlow Condensed',sans-serif", textTransform:'uppercase', letterSpacing:0.4}}>+ Add Attack</button>
+              </div>
+              {newMonster.attacks.length === 0 && <div style={{color:'#3a3730', fontSize:12, padding:'8px 0'}}>No attacks. Optional — add some to populate the active-turn panel.</div>}
+              {newMonster.attacks.map((a, i) => (
+                <div key={i} style={{display:'grid', gridTemplateColumns:'1fr 60px 1fr 24px', gap:6, marginBottom:6}}>
+                  <input className="sheet-input" placeholder="Name" value={a.name} style={{padding:'8px 10px', fontSize:13}}
+                    onChange={e => setNewMonster(p => ({...p, attacks: p.attacks.map((x,j) => j===i?{...x, name: e.target.value}:x)}))} />
+                  <input className="sheet-input" placeholder="+0" value={a.bonus} style={{padding:'8px 10px', fontSize:13, textAlign:'center'}}
+                    onChange={e => setNewMonster(p => ({...p, attacks: p.attacks.map((x,j) => j===i?{...x, bonus: e.target.value}:x)}))} />
+                  <input className="sheet-input" placeholder="1d6+2 piercing" value={a.damage} style={{padding:'8px 10px', fontSize:13}}
+                    onChange={e => setNewMonster(p => ({...p, attacks: p.attacks.map((x,j) => j===i?{...x, damage: e.target.value}:x)}))} />
+                  <button onClick={() => setNewMonster(p => ({...p, attacks: p.attacks.filter((_,j) => j!==i)}))}
+                    style={{background:'transparent', border:'none', color:'#5a5550', cursor:'pointer'}}>✕</button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="sheet-btn-row">
+            <button className="sheet-btn-cancel" onClick={() => setNewMonster(null)}>Cancel</button>
+            <button className="sheet-btn-confirm" onClick={() => {
+              const n = newMonster;
+              if (!n.name.trim() || !n.hp) { alert('Name and HP are required.'); return; }
+              const monster = {
+                name: n.name.trim(),
+                hp: parseInt(n.hp,10) || 0,
+                ac: parseInt(n.ac,10) || 10,
+                cr: n.cr || '',
+                type: n.type || 'humanoid',
+                attacks: n.attacks
+                  .filter(a => a.name.trim())
+                  .map(a => ({
+                    name: a.name.trim(),
+                    bonus: a.bonus === '' || a.bonus === null ? null : parseInt(a.bonus,10),
+                    damage: a.damage || ''
+                  }))
+              };
+              setCustomMonsters(prev => {
+                const without = prev.filter(m => m.name !== monster.name);
+                return [...without, monster];
+              });
+              setNewMonster(null);
+            }}>Save Monster</button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {sheet?.type === 'collections' && (
+        <BottomSheet title="Monster Collections" subtitle="Toggle which sources appear in the picker" onClose={() => setSheet(null)}>
+          <div className="sheet-body">
+            {collectionErrors.length > 0 && (
+              <div style={{background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.25)', borderRadius:10, padding:10, marginBottom:12, fontSize:12, color:'#f87171', lineHeight:1.5}}>
+                <strong>Note:</strong> {collectionErrors.join('; ')}<br/>
+                <span style={{color:'#a09888'}}>If you opened this file directly (file://), collections require GitHub Pages or a local server.</span>
+              </div>
+            )}
+            {collections.length === 0 && collectionErrors.length === 0 && (
+              <div style={{color:'#5a5550', fontSize:13, padding:'12px 0'}}>No collections found in /monsters/manifest.json.</div>
+            )}
+            {collections.map(c => (
+              <div key={c.id} style={{display:'flex', alignItems:'center', gap:10, padding:'12px 0', borderBottom:'1px solid rgba(255,255,255,0.05)'}}>
+                <input type="checkbox" checked={c.enabled}
+                  onChange={e => {
+                    const enabled = e.target.checked;
+                    setCollections(prev => prev.map(x => x.id === c.id ? {...x, enabled} : x));
+                    const map = JSON.parse(localStorage.getItem('enabledCollections') || '{}');
+                    map[c.id] = enabled;
+                    localStorage.setItem('enabledCollections', JSON.stringify(map));
+                  }}
+                  style={{width:18, height:18, accentColor:'#f59e0b', cursor:'pointer'}} />
+                <div style={{flex:1}}>
+                  <div style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:16, fontWeight:700, color:'#e8e4de'}}>{c.name}</div>
+                  <div style={{fontSize:12, color:'#5a5550', marginTop:2}}>{c.description}</div>
+                  <div style={{fontSize:10, color:'#3a3730', marginTop:3, fontFamily:"'Barlow Condensed',sans-serif", textTransform:'uppercase', letterSpacing:0.6}}>
+                    {c.monsters.length} monsters · monsters/{c.file}
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div style={{marginTop:14, padding:12, background:'#0d0c0b', border:'1px solid rgba(255,255,255,0.06)', borderRadius:10, fontSize:12, color:'#5a5550', lineHeight:1.5}}>
+              <strong style={{color:'#a09888'}}>Add your own collection:</strong> drop a YAML file in <code style={{color:'#f59e0b'}}>/monsters/</code> (see existing files for the format), add it to <code style={{color:'#f59e0b'}}>monsters/manifest.json</code>, push to GitHub, and reload.
+            </div>
+            {customMonsters.length > 0 && (
+              <div style={{marginTop:18}}>
+                <div className="section-label" style={{marginBottom:8}}>Your custom monsters ({customMonsters.length})</div>
+                {customMonsters.map(m => (
+                  <div key={m.name} style={{display:'flex', alignItems:'center', gap:8, padding:'8px 0', borderBottom:'1px solid rgba(255,255,255,0.04)'}}>
+                    <span style={{flex:1, fontSize:14, color:'#c8c0b4'}}>{m.name}</span>
+                    <span style={{fontSize:12, color:'#5a5550'}}>{m.hp} HP · AC {m.ac}</span>
+                    <button onClick={() => { if (confirm('Delete '+m.name+'?')) setCustomMonsters(prev => prev.filter(x => x.name !== m.name)); }}
+                      style={{background:'transparent', border:'none', color:'#5a5550', cursor:'pointer', fontSize:12}}>✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="sheet-btn-row">
+            <button className="sheet-btn-confirm" onClick={() => setSheet(null)}>Done</button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {/* ─── EVENT LOG ─── */}
+      {showLog && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setShowLog(false)}></div>
+          <div className="event-log-panel" style={{height:'65%', animation:'slideInUp 0.3s ease'}}>
+            <div className="log-handle" onClick={() => setShowLog(false)}></div>
+            <div className="log-title-row">
+              <span className="log-title">Event Log</span>
+              <span className="log-close" onClick={() => setShowLog(false)}>✕</span>
+            </div>
+            <div className="log-entries">
+              {log.length === 0 && <div style={{color:'#3a3730', fontSize:13, paddingTop:8}}>No events yet.</div>}
+              {log.map(entry => (
+                <div key={entry.id}>
+                  {entry.isRound && <div className="log-round-divider">── {entry.text} ──</div>}
+                  {!entry.isRound && (
+                    <div className="log-entry">
+                      <span className="log-round">R{entry.round}</span>
+                      <span className="log-text" dangerouslySetInnerHTML={{__html: entry.text}}></span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Swipe up for log */}
+      {screen === 'combat' && !showLog && !sheet && (
+        <div
+          style={{position:'absolute', bottom:0, left:0, right:0, height:30, cursor:'pointer', zIndex:50}}
+          onTouchStart={e => { e._logSwipeY = e.touches[0].clientY; }}
+          onTouchEnd={e => { if (e._logSwipeY - e.changedTouches[0].clientY > 30) setShowLog(true); }}
+          onClick={() => setShowLog(true)}
+        ></div>
+      )}
+
+      {/* ─── TWEAKS PANEL ─── */}
+      <TweaksPanel>
+        <TweakSection title="Accent Color">
+          <TweakColor label="Color" id="accentColor" value={tweaks.accentColor} onChange={v => setTweak('accentColor', v)} />
+        </TweakSection>
+        <TweakSection title="Cards">
+          <TweakRadio label="Density" id="cardDensity" value={tweaks.cardDensity} onChange={v => setTweak('cardDensity', v)}
+            options={[{value:'compact',label:'Compact'},{value:'comfortable',label:'Comfortable'}]} />
+          <TweakToggle label="Active glow" id="activeGlow" value={tweaks.activeGlow} onChange={v => setTweak('activeGlow', v)} />
+          <TweakRadio label="HP bar" id="hpBarStyle" value={tweaks.hpBarStyle} onChange={v => setTweak('hpBarStyle', v)}
+            options={[{value:'bar',label:'Thin'},{value:'thick',label:'Thick'},{value:'none',label:'None'}]} />
+        </TweakSection>
+        <TweakSection title="Initiative List">
+          <TweakToggle label="Show initiative numbers" id="showInitiativeNumbers" value={tweaks.showInitiativeNumbers} onChange={v => setTweak('showInitiativeNumbers', v)} />
+        </TweakSection>
+      </TweaksPanel>
+    </div>
+    </TweaksCtx.Provider>
+  );
+}
+
+// ──────────────── App Shell ────────────────
+function App() {
+  const [isWide, setIsWide] = React.useState(window.innerWidth >= 768);
+  React.useEffect(() => {
+    const handler = () => setIsWide(window.innerWidth >= 768);
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
+
+  if (isWide) {
+    return (
+      <div className="desktop-app">
+        <CombatApp layoutMode="wide" />
+      </div>
+    );
+  }
+
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  return (
+    <div className="phone-shell">
+      <div className="status-bar">
+        <span className="status-time">{time}</span>
+        <div style={{width:120}}></div>
+        <div className="status-icons">
+          <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="4" width="3" height="8" rx="1" opacity="0.4"/><rect x="4" y="2.5" width="3" height="9.5" rx="1" opacity="0.6"/><rect x="8" y="1" width="3" height="11" rx="1" opacity="0.8"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 24 12"><path d="M1 4C5.5 4 9.5 2 12 0c2.5 2 6.5 4 11 4" stroke="#e8e4de" strokeWidth="2" fill="none"/><path d="M4 7C7 7 9.5 5.5 12 4c2.5 1.5 5 3 8 3" stroke="#e8e4de" strokeWidth="2" fill="none" opacity="0.7"/><circle cx="12" cy="11" r="1.5" fill="#e8e4de"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0" y="1" width="21" height="10" rx="3" stroke="#e8e4de" strokeWidth="1.5" fill="none"/><rect x="21" y="3.5" width="3" height="5" rx="1.5" fill="#e8e4de" opacity="0.5"/><rect x="1.5" y="2.5" width="16" height="7" rx="2" fill="#e8e4de"/></svg>
+        </div>
+      </div>
+      <CombatApp layoutMode="mobile" />
+      <div className="home-indicator"><div className="home-indicator-bar"></div></div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

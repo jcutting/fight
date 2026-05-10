@@ -1,0 +1,43 @@
+# Cosmic Horrors — a small example collection.
+# Add or remove entries here, push to GitHub, and reload the page.
+
+name: Cosmic Horrors
+id: cosmic-horrors
+description: A handful of eldritch creatures for high-tier games.
+monsters:
+  - name: "Star Spawn Mangler"
+    hp: 71
+    ac: 14
+    cr: "5"
+    type: aberration
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 claw attacks"
+      - name: "Claw"
+        bonus: 6
+        damage: "2d6+3 piercing + 4d6 psychic"
+  - name: "Aboleth"
+    hp: 135
+    ac: 17
+    cr: "10"
+    type: aberration
+    attacks:
+      - name: "Tentacle"
+        bonus: 9
+        damage: "2d6+5 bludgeoning + disease"
+      - name: "Tail"
+        bonus: 9
+        damage: "3d6+5 bludgeoning"
+  - name: "Shoggoth"
+    hp: 220
+    ac: 12
+    cr: "14"
+    type: aberration
+    attacks:
+      - name: "Pseudopod"
+        bonus: 11
+        damage: "4d10+7 bludgeoning"
+      - name: "Engulf"
+        bonus: null
+        damage: "DC18 Str or restrained"

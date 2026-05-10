@@ -1,0 +1,14 @@
+{
+  "collections": [
+    {
+      "id": "srd-5e-basic",
+      "file": "srd-5e-basic.yaml",
+      "defaultEnabled": true
+    },
+    {
+      "id": "cosmic-horrors",
+      "file": "cosmic-horrors.yaml",
+      "defaultEnabled": false
+    }
+  ]
+}

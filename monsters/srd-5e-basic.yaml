@@ -1,0 +1,641 @@
+# SRD 5e Basic Monsters
+# Edit, add, or remove entries — they'll appear in the monster picker.
+# Required: name, hp, ac. Optional: cr, type, attacks.
+
+name: SRD 5e Basic
+id: srd-5e-basic
+description: A starter set of common D&D 5e SRD monsters.
+monsters:
+  - name: "Bandit"
+    hp: 11
+    ac: 12
+    cr: "1/8"
+    type: humanoid
+    attacks:
+      - name: "Scimitar"
+        bonus: 3
+        damage: "1d6+1 slashing"
+      - name: "Light Crossbow"
+        bonus: 3
+        damage: "1d8+1 piercing"
+  - name: "Bandit Captain"
+    hp: 65
+    ac: 15
+    cr: "2"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Scimitar"
+        bonus: 5
+        damage: "1d6+3 slashing"
+      - name: "Dagger"
+        bonus: 5
+        damage: "1d4+3 piercing"
+  - name: "Basilisk"
+    hp: 52
+    ac: 15
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Bite"
+        bonus: 5
+        damage: "2d6+3 piercing"
+  - name: "Beholder"
+    hp: 180
+    ac: 18
+    cr: "13"
+    type: aberration
+    attacks:
+      - name: "Bite"
+        bonus: 9
+        damage: "4d6+5 piercing"
+      - name: "Eye Rays"
+        bonus: 9
+        damage: "varies by ray"
+  - name: "Bugbear"
+    hp: 27
+    ac: 16
+    cr: "1"
+    type: humanoid
+    attacks:
+      - name: "Morningstar"
+        bonus: 4
+        damage: "2d8+2 piercing"
+      - name: "Javelin"
+        bonus: 4
+        damage: "2d6+2 piercing"
+  - name: "Bugbear Chief"
+    hp: 65
+    ac: 17
+    cr: "3"
+    type: humanoid
+    attacks:
+      - name: "Morningstar"
+        bonus: 6
+        damage: "2d8+4 piercing"
+      - name: "Javelin"
+        bonus: 6
+        damage: "2d6+4 piercing"
+  - name: "Cult Fanatic"
+    hp: 33
+    ac: 13
+    cr: "2"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Dagger"
+        bonus: 4
+        damage: "1d4+2 piercing"
+  - name: "Cultist"
+    hp: 9
+    ac: 12
+    cr: "1/8"
+    type: humanoid
+    attacks:
+      - name: "Scimitar"
+        bonus: 3
+        damage: "1d6+1 slashing"
+  - name: "Dire Wolf"
+    hp: 37
+    ac: 14
+    cr: "1"
+    type: beast
+    attacks:
+      - name: "Bite"
+        bonus: 5
+        damage: "2d6+3 piercing"
+  - name: "Displacer Beast"
+    hp: 85
+    ac: 13
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 tentacle attacks"
+      - name: "Tentacle"
+        bonus: 6
+        damage: "1d6+4 bludgeoning"
+  - name: "Doppelganger"
+    hp: 52
+    ac: 14
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 slam attacks"
+      - name: "Slam"
+        bonus: 6
+        damage: "2d6+4 bludgeoning"
+  - name: "Dragon (Adult Red)"
+    hp: 256
+    ac: 19
+    cr: "17"
+    type: dragon
+    attacks:
+      - name: "Bite"
+        bonus: 14
+        damage: "2d10+8 piercing"
+      - name: "Claw"
+        bonus: 14
+        damage: "2d6+8 slashing"
+      - name: "Fire Breath"
+        bonus: null
+        damage: "26d6 fire (DC24 Dex)"
+  - name: "Dragon (Young Red)"
+    hp: 178
+    ac: 18
+    cr: "10"
+    type: dragon
+    attacks:
+      - name: "Bite"
+        bonus: 10
+        damage: "2d10+6 piercing"
+      - name: "Claw"
+        bonus: 10
+        damage: "2d6+6 slashing"
+      - name: "Fire Breath"
+        bonus: null
+        damage: "16d6 fire (DC17 Dex)"
+  - name: "Earth Elemental"
+    hp: 126
+    ac: 17
+    cr: "5"
+    type: elemental
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 slam attacks"
+      - name: "Slam"
+        bonus: 8
+        damage: "2d8+5 bludgeoning"
+  - name: "Fire Elemental"
+    hp: 102
+    ac: 13
+    cr: "5"
+    type: elemental
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 touch attacks"
+      - name: "Touch"
+        bonus: 6
+        damage: "2d6+3 fire"
+  - name: "Gargoyle"
+    hp: 52
+    ac: 15
+    cr: "2"
+    type: elemental
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Claws"
+        bonus: 4
+        damage: "1d6+2 slashing"
+      - name: "Bite"
+        bonus: 4
+        damage: "1d6+2 piercing"
+  - name: "Gelatinous Cube"
+    hp: 84
+    ac: 6
+    cr: "2"
+    type: ooze
+    attacks:
+      - name: "Pseudopod"
+        bonus: 4
+        damage: "3d6 acid"
+  - name: "Ghost"
+    hp: 45
+    ac: 11
+    cr: "4"
+    type: undead
+    attacks:
+      - name: "Withering Touch"
+        bonus: 5
+        damage: "4d6+3 necrotic"
+      - name: "Possession"
+        bonus: null
+        damage: "DC13 Cha or possessed"
+  - name: "Ghoul"
+    hp: 22
+    ac: 12
+    cr: "1"
+    type: undead
+    attacks:
+      - name: "Claws"
+        bonus: 4
+        damage: "2d4+2 slashing"
+      - name: "Bite"
+        bonus: 2
+        damage: "2d6 piercing"
+  - name: "Giant (Hill)"
+    hp: 105
+    ac: 13
+    cr: "5"
+    type: giant
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 greatclub attacks"
+      - name: "Greatclub"
+        bonus: 8
+        damage: "3d8+5 bludgeoning"
+      - name: "Rock"
+        bonus: 8
+        damage: "3d10+5 bludgeoning"
+  - name: "Gnoll"
+    hp: 22
+    ac: 15
+    cr: "1/2"
+    type: humanoid
+    attacks:
+      - name: "Bite"
+        bonus: 4
+        damage: "1d6+2 piercing"
+      - name: "Spear"
+        bonus: 4
+        damage: "1d6+2 piercing"
+  - name: "Gnoll Pack Lord"
+    hp: 49
+    ac: 15
+    cr: "2"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Flail"
+        bonus: 5
+        damage: "1d8+3 bludgeoning"
+  - name: "Goblin"
+    hp: 7
+    ac: 15
+    cr: "1/4"
+    type: humanoid
+    attacks:
+      - name: "Scimitar"
+        bonus: 4
+        damage: "1d6+2 slashing"
+      - name: "Shortbow"
+        bonus: 4
+        damage: "1d6+2 piercing"
+  - name: "Goblin Boss"
+    hp: 21
+    ac: 17
+    cr: "1"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 scimitar attacks"
+      - name: "Scimitar"
+        bonus: 5
+        damage: "1d6+3 slashing"
+  - name: "Harpy"
+    hp: 38
+    ac: 11
+    cr: "1"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Claws"
+        bonus: 3
+        damage: "2d4+1 slashing"
+      - name: "Club"
+        bonus: 3
+        damage: "1d4+1 bludgeoning"
+  - name: "Hobgoblin"
+    hp: 11
+    ac: 18
+    cr: "1/2"
+    type: humanoid
+    attacks:
+      - name: "Longsword"
+        bonus: 3
+        damage: "1d8+1 slashing"
+      - name: "Longbow"
+        bonus: 3
+        damage: "1d8+1 piercing"
+  - name: "Hobgoblin Captain"
+    hp: 52
+    ac: 17
+    cr: "3"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 greatsword attacks"
+      - name: "Greatsword"
+        bonus: 5
+        damage: "2d6+3 slashing"
+  - name: "Kobold"
+    hp: 5
+    ac: 12
+    cr: "1/8"
+    type: humanoid
+    attacks:
+      - name: "Dagger"
+        bonus: 4
+        damage: "1d4+2 piercing"
+      - name: "Sling"
+        bonus: 4
+        damage: "1d4+2 bludgeoning"
+  - name: "Lich"
+    hp: 135
+    ac: 17
+    cr: "21"
+    type: undead
+    attacks:
+      - name: "Paralyzing Touch"
+        bonus: 7
+        damage: "3d6 cold"
+      - name: "Spells"
+        bonus: 11
+        damage: "varies (DC19 save)"
+  - name: "Lizardfolk"
+    hp: 22
+    ac: 15
+    cr: "1/2"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Bite"
+        bonus: 4
+        damage: "1d6+2 piercing"
+      - name: "Heavy Club"
+        bonus: 4
+        damage: "1d6+2 bludgeoning"
+  - name: "Manticore"
+    hp: 68
+    ac: 14
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Bite"
+        bonus: 5
+        damage: "1d8+3 piercing"
+      - name: "Tail Spike"
+        bonus: 5
+        damage: "2d6+3 piercing"
+  - name: "Medusa"
+    hp: 127
+    ac: 15
+    cr: "6"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Snake Hair"
+        bonus: 5
+        damage: "1d4+3 piercing + 4d6 poison"
+      - name: "Longbow"
+        bonus: 5
+        damage: "2d8+3 piercing"
+  - name: "Merrow"
+    hp: 45
+    ac: 13
+    cr: "2"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Claws"
+        bonus: 6
+        damage: "2d6+4 slashing"
+      - name: "Harpoon"
+        bonus: 6
+        damage: "2d6+4 piercing"
+  - name: "Mind Flayer"
+    hp: 71
+    ac: 15
+    cr: "7"
+    type: aberration
+    attacks:
+      - name: "Tentacles"
+        bonus: 7
+        damage: "2d10+4 psychic"
+      - name: "Mind Blast"
+        bonus: null
+        damage: "5d8+4 psychic (DC15 Int)"
+  - name: "Minotaur"
+    hp: 114
+    ac: 14
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Greataxe"
+        bonus: 6
+        damage: "2d12+4 slashing"
+      - name: "Gore"
+        bonus: 6
+        damage: "2d8+4 piercing"
+  - name: "Ogre"
+    hp: 59
+    ac: 11
+    cr: "2"
+    type: giant
+    attacks:
+      - name: "Greatclub"
+        bonus: 6
+        damage: "2d8+4 bludgeoning"
+      - name: "Javelin"
+        bonus: 6
+        damage: "2d6+4 piercing"
+  - name: "Orc"
+    hp: 15
+    ac: 13
+    cr: "1/2"
+    type: humanoid
+    attacks:
+      - name: "Greataxe"
+        bonus: 5
+        damage: "1d12+3 slashing"
+      - name: "Javelin"
+        bonus: 5
+        damage: "1d6+3 piercing"
+  - name: "Orc War Chief"
+    hp: 93
+    ac: 16
+    cr: "4"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Greataxe"
+        bonus: 7
+        damage: "1d12+4 slashing"
+  - name: "Owlbear"
+    hp: 59
+    ac: 13
+    cr: "3"
+    type: monstrosity
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Beak"
+        bonus: 7
+        damage: "1d10+5 piercing"
+      - name: "Claws"
+        bonus: 7
+        damage: "2d8+5 slashing"
+  - name: "Rust Monster"
+    hp: 27
+    ac: 14
+    cr: "1/2"
+    type: monstrosity
+    attacks:
+      - name: "Bite"
+        bonus: 3
+        damage: "1d8+1 piercing"
+      - name: "Antennae"
+        bonus: null
+        damage: "corrodes metal object"
+  - name: "Skeleton"
+    hp: 13
+    ac: 13
+    cr: "1/4"
+    type: undead
+    attacks:
+      - name: "Shortsword"
+        bonus: 4
+        damage: "1d6+2 piercing"
+      - name: "Shortbow"
+        bonus: 4
+        damage: "1d6+2 piercing"
+  - name: "Specter"
+    hp: 22
+    ac: 12
+    cr: "1"
+    type: undead
+    attacks:
+      - name: "Life Drain"
+        bonus: 4
+        damage: "3d6 necrotic"
+  - name: "Troll"
+    hp: 84
+    ac: 15
+    cr: "5"
+    type: giant
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "3 attacks"
+      - name: "Bite"
+        bonus: 7
+        damage: "1d6+4 piercing"
+      - name: "Claws"
+        bonus: 7
+        damage: "2d6+4 slashing"
+  - name: "Vampire"
+    hp: 144
+    ac: 16
+    cr: "13"
+    type: undead
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Unarmed Strike"
+        bonus: 9
+        damage: "1d8+6 bludgeoning"
+      - name: "Bite"
+        bonus: 9
+        damage: "1d6+6 piercing + 3d6 necrotic"
+  - name: "Vampire Spawn"
+    hp: 82
+    ac: 15
+    cr: "5"
+    type: undead
+    attacks:
+      - name: "Claws"
+        bonus: 6
+        damage: "2d4+4 slashing"
+      - name: "Bite"
+        bonus: 6
+        damage: "1d6+4 piercing + 2d6 necrotic"
+  - name: "Water Elemental"
+    hp: 114
+    ac: 14
+    cr: "5"
+    type: elemental
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 slam attacks"
+      - name: "Slam"
+        bonus: 7
+        damage: "2d8+4 bludgeoning"
+  - name: "Werewolf"
+    hp: 58
+    ac: 11
+    cr: "3"
+    type: humanoid
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Bite"
+        bonus: 5
+        damage: "2d8+3 piercing"
+      - name: "Claws"
+        bonus: 5
+        damage: "2d4+3 slashing"
+  - name: "Wolf"
+    hp: 11
+    ac: 13
+    cr: "1/4"
+    type: beast
+    attacks:
+      - name: "Bite"
+        bonus: 4
+        damage: "2d4+2 piercing"
+  - name: "Worg"
+    hp: 26
+    ac: 13
+    cr: "1"
+    type: monstrosity
+    attacks:
+      - name: "Bite"
+        bonus: 5
+        damage: "2d6+3 piercing"
+  - name: "Wyvern"
+    hp: 110
+    ac: 13
+    cr: "6"
+    type: dragon
+    attacks:
+      - name: "Multiattack"
+        bonus: null
+        damage: "2 attacks"
+      - name: "Bite"
+        bonus: 7
+        damage: "2d6+4 piercing"
+      - name: "Stinger"
+        bonus: 7
+        damage: "2d6+4 piercing + 7d6 poison"
+  - name: "Zombie"
+    hp: 22
+    ac: 8
+    cr: "1/4"
+    type: undead
+    attacks:
+      - name: "Slam"
+        bonus: 3
+        damage: "1d6+1 bludgeoning"
