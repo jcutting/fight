@@ -1,8 +1,8 @@
-# Fight: TTRPG Combat Manager
+# TTRPG Combat Manager
 
 A focused, drag-and-drop initiative tracker and combat manager for tabletop RPGs. Track HP, conditions, attacks, and round counts in one place — works on phone, tablet, and desktop.
 
-**Live demo:** https://jcutting.github.io/fight/
+**Live demo:** https://_yourusername_.github.io/_repo-name_/
 
 ## Features
 
